@@ -1,0 +1,119 @@
+# Run before checks, before deployments, and before an agent starts.
+environment:
+  # `tools/render` の動画の書き出し（#597）を CI と agent の実行で確かめるための ffmpeg。
+  # Ubuntu のパッケージは libx264・aac・libvpx-vp9・libopus を含む。
+  system_commands:
+    - sudo apt-get update && sudo apt-get install -y ffmpeg
+  # The repository's own tests come from this manifest's dependencies (zod and
+  # more); without this every run starts without node_modules and `bun test` or
+  # the mutation harness (dev/mutate) cannot load them.
+  setup_commands:
+    - bun install --frozen-lockfile
+  # Rebuilds of the environment one piece of work may ask for. The refusal goes
+  # to the agent, which carries on -- unlike the counters under `chain`.
+  max_reloads: 3
+
+
+# How a change is verified. Either let Atomaton run your checks, or name
+# `your_workflow` instead. Both is a configuration error.
+#
+# Every check's commands are read from the DEFAULT BRANCH, so a pull request cannot
+# add a check, rename one, or widen what one reaches, and an entry may name its own
+# secrets.
+checks:
+  # Each entry is its own job: it picks its own runner, they run in parallel, and a
+  # failure names itself. `commands` run in order, stopping at the first failure.
+  #
+  # `wave` groups them: entries in the same wave run at the same time, and a wave
+  # starts when the one before it has finished. Default 1, so a list that never
+  # mentions it is one wave and everything in it runs together. Use it when one
+  # check has to see what another left behind. Number the waves from 1 with no
+  # gaps, and no higher than 5 — the workflow has one job per wave.
+  # at all — where most checks belong, because `bun test` should read the change.
+  jobs:
+    - name: secrets
+      commands:
+        - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
+    # bun test（#50 で足した）。分離実行（--isolate）にしないと、bun test 既定の
+    # 「全ファイル同一プロセス」のせいで engine/test/archive/ の全ファイルが
+    # preload 段の DATA_DIR の不一致で落ち、archive の試験がそもそも流れない
+    # （DATA_DIR は engine/lib/archive/lib/paths.ts:8 でモジュール読み込み時に
+    # 一度だけ env から計算される）。
+    # 除外しているのは：
+    # - Edge を実際に起こす試験（ws-guard・websocket・ws-hold・fileview。Linux の
+    #   容器に Edge が無いので通らない。Mac の実機での確認は Issue #103 の残り）
+    # - dev/e2e/installer.test.ts（docker 前提の通し試験。1 本ずつ数十秒かかるので
+    #   普段の bun test には入れない。同ファイル先頭に流し方の記載あり。
+    #   **/installer.test.ts と書くと数秒で終わる engine/test/installer.test.ts の
+    #   部品の試験まで外れるので、e2e の方だけを指す）。
+    # Windows 専用だった stage・autostart・guard・core-link・structure・
+    # hisho-current・parts-patrol の各試験は、POSIX の実装で直って外した
+    # （Issue #120）。skip や修正で減らせば、除外は外してよい。
+    # node_modules の bun（package.json の版。bun install で入る）を PATH の先頭に置いて流す。
+    # ワークフローが入れる bun 1.4.2 は、GC が spawnSync の待ちに重なると子の終了に気づけず、
+    # 試験が時間切れになる（oven-sh/bun#47257・#43697）。試験が起こす `bun` も同じ版にする。
+    # 見張り（dev/ci/watchdog.sh）は 600 秒で打ち切り、残ったプロセスと待ちの状態を出す（#550）。
+    # job の上限より先に切れる必要があるので、準備（1 分ほど）を足しても余る長さにしている。全体は 1〜2 分で終わる。
+    - name: test
+      timeout_minutes: 15
+      commands:
+        - PATH="$PWD/node_modules/.bin:$PATH"; bun --version && bash dev/ci/watchdog.sh 600 bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'
+    # - name: test-macos
+    #   runs_on: macos-latest
+/usr/bin/ffmpeg
+/usr/bin/chromium
+/usr/bin/google-chrome
+1.4.2
+{
+  "name": "hisho",
+  "version": "0.14.7",
+  "description": "hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り・HTML の撮影と図解・説明動画）",
+  "author": "yuma-seno",
+  "license": "MIT",
+  "homepage": "https://github.com/yuma-seno/hisho#readme",
+  "bugs": {
+    "url": "https://github.com/yuma-seno/hisho/issues"
+  },
+  "type": "module",
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "^0.117.1",
+    "@agentclientprotocol/codex-acp": "^2.15.0",
+    "@agentclientprotocol/sdk": "^2.15.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "bun": "1.4.5",
+    "playwright-core": "1.65.1",
+    "systray2": "2.1.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  },
+  "hisho": {
+    "tools": {
+      "github-watch": {
+        "default": true
+      },
+      "render": {
+        "default": true
+      }
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuma-seno/hisho.git"
+  }
+}
+./.github/atomaton/skills/design/explainer-video/SKILL.md
+./.github/atomaton/skills/design/explainer-video/NOTICE.md
+./.github/atomaton/README.md
+./base/codex/codex.md
+./base/common/secretary.md
+./base/antigravity/antigravity.md
+./tools/render/test/video.test.ts
+./tools/render/src/video-page.ts
+./tools/render/src/video.ts
+./tools/render/skills/render/SKILL.md
+./tools/render/skills/explainer-video/SKILL.md
+./tools/render/skills/explainer-video/NOTICE.md
+./engine/test/agent-skills.test.ts
