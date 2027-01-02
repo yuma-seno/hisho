@@ -1,11 +1,119 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T06:43:11.267Z",
+  "generatedAt": "2027-01-02T06:46:35.326Z",
   "fullReadAt": "2027-01-02T06:05:52.804Z",
-  "runNumber": "1388",
+  "runNumber": "126",
   "truncated": [],
   "issues": [
+    {
+      "number": 642,
+      "title": "説明動画を、冒頭でゴールを言い・現物を指差し・動画だけで選べるものにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/642",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-02T06:46:04Z",
+      "prs": [
+        {
+          "number": 644,
+          "title": "説明動画を、冒頭でゴールを言い・現物を指差し・動画だけで選べるものにする",
+          "url": "https://github.com/yuma-seno/hisho/pull/644",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [],
+          "updatedAt": "2027-01-02T06:46:00Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            642
+          ]
+        }
+      ]
+    },
+    {
+      "number": 640,
+      "title": "保存庫の通知（archive: notify）で URL 誤爆・ボットの自動経過コメント・エージェント自身の gh 操作による無駄な即時起動をなくす",
+      "url": "https://github.com/yuma-seno/hisho/issues/640",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T06:21:20Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-02T06:44:51Z",
+      "prs": [
+        {
+          "number": 641,
+          "title": "保存庫の知らせ：URL の中の名前では「すぐ」にしない",
+          "url": "https://github.com/yuma-seno/hisho/pull/641",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-02T06:44:45Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            640
+          ]
+        }
+      ]
+    },
     {
       "number": 639,
       "title": "動画生成（video）で edge-tts を標準内蔵し、ffmpeg を OS 別自動取得で Win / Mac / Linux 共通にすぐ動かせるようにする",
@@ -56,92 +164,6 @@
           "lastHumanComment": null,
           "issues": [
             639
-          ]
-        }
-      ]
-    },
-    {
-      "number": 642,
-      "title": "説明動画を、冒頭でゴールを言い・現物を指差し・動画だけで選べるものにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/642",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-02T06:39:00Z",
-      "prs": []
-    },
-    {
-      "number": 640,
-      "title": "保存庫の通知（archive: notify）で URL 誤爆・ボットの自動経過コメント・エージェント自身の gh 操作による無駄な即時起動をなくす",
-      "url": "https://github.com/yuma-seno/hisho/issues/640",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-02T06:21:20Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-02T06:26:22Z",
-      "prs": [
-        {
-          "number": 641,
-          "title": "保存庫の知らせ：URL の中の名前では「すぐ」にしない",
-          "url": "https://github.com/yuma-seno/hisho/pull/641",
-          "state": "OPEN",
-          "turnState": "running",
-          "draft": false,
-          "checks": "PENDING",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-02T06:37:22Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            640
           ]
         }
       ]
