@@ -79,9 +79,13 @@ const root = h("div", { class: "chat talk" }, roBanner, h("div", { class: "log-w
 
 // ---------------- 開く ----------------
 
-export function show(route, ui) {
+// 読んでいた位置（いちばん下にいれば null）。同じ回に戻ったとき show に渡る
+export const position = () => (nearBottom() ? null : anchorNow());
+
+export function show(route, ui, keep = null) {
   T.uiRef = ui;
-  if (!T.shown) T.unread = { seek: 0, move: !route.focus }; // 外から開いた：未読の最初を決める（飛び先の指定があれば、位置は動かさず、線だけ）
+  if (keep) T.unread = null;
+  else if (!T.shown) T.unread = { seek: 0, move: !route.focus }; // 外から開いた：未読の最初を決める（飛び先の指定があれば、位置は動かさず、線だけ）
   T.shown = true;
   ui.setHead({ title: "チャット", actions: [searchBtn] });
   ui.view.replaceChildren(root);
@@ -91,9 +95,9 @@ export function show(route, ui) {
   T.reach = 0;
   T.win = haveLatestWindow(T.loaded, S.connected); // 読み込み済みでつながっていれば、手元が最新の窓（足りない手元より新しい飛び先は、待たない）。そうでなければ最初の窓を待つ
   T.inChat = false; // 外から開いた
-  intend({ type: "open" });
+  intend(keep ? { type: "giveup", fromBottom: Infinity } : { type: "open" }); // 読んでいた位置へ戻るときは、下へ寄せない
   if (!T.loaded) ask(); // 読み込み済みなら頼み直さない（つなぎ直しは @open が頼む）
-  render(true);
+  render(true, null, keep);
   if (T.focus) seekOn();
   openUnread();
 }

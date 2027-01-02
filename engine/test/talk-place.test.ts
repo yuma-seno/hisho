@@ -1,7 +1,6 @@
-// チャットの位置・読み込みの決まり（talk-logic.js・dlg-nav.js の basePlan）。画面（DOM）を立てず、関数を直接呼ぶ。時計は差し替える
+// チャットの位置・読み込みの決まり（talk-logic.js）。画面（DOM）を立てず、関数を直接呼ぶ。時計は差し替える
 import { describe, expect, test } from "bun:test";
 import { acceptItem, applyReply, BOTTOM, classify, FREE, inflightAdd, haveLatestWindow, inflightHas, mergeWindow, nextIntent, planPlace, seekStep, stickyTop, userGate, webStore } from "../public/js/views/talk-logic.js";
-import { basePlan } from "../public/js/dlg-nav.js";
 
 const m = (n: number) => ({ id: `m${n}`, by: "secretary", text: `x${n}` });
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => m(a + i));
@@ -251,20 +250,6 @@ describe("自分が送ったか（inflightHas）：控えの nonce で見分け�
     expect(inflightHas(st, "n2")).toBe(false);
     expect(inflightHas(st, undefined)).toBe(false);
     expect(inflightHas(st, "")).toBe(false);
-  });
-});
-
-describe("下の画面の出し方（basePlan）：飛んだら URL を #/chat に戻す", () => {
-  const focus = { view: "talk", focus: "m5" };
-  test("チャットが出ていなければ出し、出ていれば飛ぶだけ。どちらも URL と shownHash は #/chat（2 回目のリンクも飛ぶ）", () => {
-    expect(basePlan(focus, "#/chat", { sameView: false, shownHash: "#/todo" })).toEqual({ act: "show", hash: "#/chat", replace: "#/chat" });
-    expect(basePlan(focus, "#/chat", { sameView: true, shownHash: "#/chat" })).toEqual({ act: "jump", hash: "#/chat", replace: "#/chat" });
-    expect(basePlan(focus, "#/chat", { sameView: true, shownHash: "#/chat" }).act).toBe("jump"); // 戻したあとの同じリンク
-  });
-  test("詳細を閉じて同じ画面に戻っただけなら、描き直さない。行き先が違えば出す", () => {
-    expect(basePlan({ view: "talk", focus: null }, "#/chat", { sameView: true, shownHash: "#/chat" })).toEqual({ act: "keep", hash: "#/chat", replace: null });
-    expect(basePlan({ view: "talk", focus: null }, "#/chat", { sameView: false, shownHash: "#/chat" }).act).toBe("show");
-    expect(basePlan({ view: "agents", name: "a" }, "#/agents/a", { sameView: true, shownHash: "#/agents/b" })).toEqual({ act: "show", hash: "#/agents/a", replace: null });
   });
 });
 

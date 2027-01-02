@@ -1,16 +1,14 @@
-// 仕事（#/flow）：左から右へ流れる図（全体の流れ）・あなたの番（#/yours）の 2 つのタブと、右上から開く履歴（#/changes）。いちばん上のノードが PJ に当たる。
-// 図の親の箱はその場で開け閉めし、どのノードも選ぶと右に詳細と会話が出る（flow-side.js）。
+// 仕事（#/flow）：左から右へ流れる図（全体の流れ）・あなたの番（#/yours）の 2 つのタブ。いちばん上のノードが PJ に当たる。
+// 図の親の箱はその場で開け閉めし、どのノードも選ぶと詳細と会話が出る（node-pane.js）。
 // 状態は snapshot の nodes と answers から毎回計算する（flow-logic.js）。配置は ELK（public/vendor）に任せ、ここは箱を置いて線を引くだけ
 import { send } from "../conn.js";
 import { model, YOU } from "../flow-logic.js";
-import { canonical } from "../route.js";
+import * as nav from "../nav.js";
 import { S } from "../state.js";
-import { esc, h, iconBtn, store, toast } from "../util.js";
+import { esc, h, iconBtn, store } from "../util.js";
 import { priorityTag, weightTag } from "./turns.js";
-import { historyPanel, openChanges, reloadChanges, renderChanges } from "./flow-changes.js";
-import { firstPick, panelId, shutOnRoute } from "./flow-sheet-logic.js";
 import { edgesOf, graph, H, W } from "./flow-layout.js";
-import { onAnswer, refetch, renderSide, sendAnswer, setSideTab, toggleAnswer } from "./flow-side.js";
+import { check } from "./flow-side.js";
 import { checkBtn, counts, days, dueEl, isParent as parentIn, line, owners, stateLabel, who } from "./flow-words.js";
 import { watchZoom } from "./flow-zoom.js";
 
@@ -24,18 +22,14 @@ const autoOpened = new Set(); // ジャンプで開いた親。次に飛ぶと�
 let hideDone = store.get("flow.hideDone", true); // 図で、済んだ流れを隠す
 let peek = null; // 飛んで見に行ったノード。済んだ流れでも出す
 let gone = new Set(); // 図に出さないノード（机とチェックから毎回作る）
-let sideWidth = store.get("flow.side", null); // 右の欄の幅（px）。変えていなければ style.css の幅
 let shown = null; // 図で、見える所まで寄せた選択
-let tab = "flow"; // flow（全体の流れ）・list（あなたの番）。履歴を開いている間は、下に出しているほう
-let histPushed = false; // 履歴の 1 つ前が、この画面の行き先（閉じるときは戻る）
-let selected = null;
-let listClosed = false; // 「あなたの番」で右の欄を閉じた
-let sheetShut = false; // スマホ幅で、選んだままシートを閉じている（flow-sheet-logic.js）
-let focus = null; // 行き先で指されたノード（机が届いてから開く）
+let tab = "flow"; // flow（全体の流れ）・list（あなたの番）
+let selected = null; // 強調しているノード。詳細を閉じても残る
+let detail = null; // 詳細を開いているノード（URL の node）
+let focus = null; // 見に行くノード（机が届いてから）
 let jumpKind = "you";
 let filterOpen = false;
 let zoom = store.get("flow.zoom", 1);
-let route = null; // いまの行き先
 let dom = null;
 let ui = null;
 let elk = null;
@@ -135,6 +129,8 @@ function pathD(pts) {
   return `${d}L${pts.at(-1).x},${pts.at(-1).y}`;
 }
 
+const current = (el, on) => (on ? el.setAttribute("aria-current", "true") : el.removeAttribute("aria-current"));
+
 // 選んでいるものの中と前後にある葉。何も選んでいなければ null
 function related() {
   // 図から隠れたものを選んでいる間（済んだにした直後など）は、前後を薄くしない
@@ -142,37 +138,20 @@ function related() {
   return new Set([...M.leavesOf(M.byId.get(selected)).map((l) => l.id), ...M.before(selected), ...M.after(selected)]);
 }
 
-// style.css の、詳細がシートになる幅と同じ
-const narrow = () => matchMedia("(max-width: 860px)").matches;
-const side = () => renderSide(dom.side, M, panelId(selected, sheetShut, narrow()), () => draw(), moved);
-// 前の版の番号（t190）で開いた：今の番号のノードに移る
-function moved(from, to) {
-  if (!inHistory() && route.focus === from) return ui.go(canonical({ view: "flow", tab, focus: to }), true);
-  if (tab === "flow") return reveal(to);
-  selected = to;
-  draw();
-}
-
 async function draw(anchor = null) {
   if (!dom) return;
   if (!S.desk) return void (dom.tools.textContent = "読み込み中…");
   const me = ++seq;
   readDesk();
-  drawHistory();
   if (focus) {
     const id = focus;
     focus = null;
     if (tab === "flow") return reveal(id);
     selected = id;
-    listClosed = false;
   }
-  // 一覧では、何も選んでいなければ先頭を出す。選んだままにして、机が変わっても別のノードに入れ替えない
-  if (tab === "list") selected = firstPick(selected, listClosed, narrow(), queue()[0]?.id ?? null);
   renderTools();
   dom.list.hidden = tab !== "list";
   dom.scroller.hidden = tab !== "flow";
-  side(); // 右の欄の幅を先に決めてから、図を置く
-  dom.grip.hidden = dom.scrim.hidden = dom.side.hidden;
   if (tab === "list") return renderList();
   dom.empty.hidden = drawableTops().length > 0;
   dom.empty.textContent = TOPS.length ? "済んだ流れは隠しています。「済んだ流れを隠す」を外すと出ます。" : "まだ仕事はありません。チャットで秘書に頼むと、ここに並びます。";
@@ -201,6 +180,7 @@ async function draw(anchor = null) {
     const dim = rel && !inRel(id);
     el.className = `fl-box s-${M.screen(x)} ${isParent(x) ? "is-group" : "is-leaf"}${isOpen ? " is-open" : ""}${selected === id ? " sel" : ""}${dim ? " dim" : ""}`;
     el.setAttribute("aria-label", x.title);
+    current(el, selected === id);
     const html = boxHtml(x, isOpen);
     if (el._html !== html) el.innerHTML = el._html = html;
     Object.assign(el.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.w}px`, height: `${p.h}px` });
@@ -238,23 +218,6 @@ async function draw(anchor = null) {
     const into = (at, size, start, view) => Math.min(at * zoom - 12, Math.max(start, (at + size) * zoom - view + 40));
     scroller.scrollTo({ left: into(p.x, p.w, scroller.scrollLeft, scroller.clientWidth), top: into(p.y, p.h, scroller.scrollTop, scroller.clientHeight) });
   }
-}
-
-// ---------------- 履歴 ----------------
-
-const inHistory = () => route?.tab === "changes";
-const pickFromHistory = (id) => ui.go(canonical({ view: "flow", tab, focus: id }));
-function drawHistory() {
-  const { el, body } = dom.history;
-  if (!inHistory()) return el.open && el.close();
-  if (!el.open) el.showModal();
-  renderChanges(body, { title: M.byId.get(route.focus)?.title, pick: pickFromHistory, clear: () => ui.go("#/changes", true) });
-}
-// パネルが閉じた。行き先が履歴のままなら（利用者が閉じた）、URL を下の画面に戻す
-function closedHistory() {
-  if (!dom || !inHistory()) return;
-  if (histPushed) history.back();
-  else ui.go(canonical({ view: "flow", tab, focus: null }), true);
 }
 
 // ---------------- 上の帯 ----------------
@@ -306,36 +269,13 @@ function renderList() {
       q
         .map(
           (x) =>
-            `<div class="fl-q${selected === x.id ? " on" : ""}" data-sel="${x.id}" role="button" tabindex="0">${sideTags(x)}<span class="fl-q-main"><span class="fl-q-top"><span class="fl-kind">${YOU[x.kind]}</span>${dueEl(x.due)}</span><b>${esc(x.title)}</b>` +
+            `<div class="fl-q${selected === x.id ? " on" : ""}" data-sel="${x.id}" role="button" tabindex="0"${selected === x.id ? ' aria-current="true"' : ""}>${sideTags(x)}<span class="fl-q-main"><span class="fl-q-top"><span class="fl-kind">${YOU[x.kind]}</span>${dueEl(x.due)}</span><b>${esc(x.title)}</b>` +
             (x.note ? `<span class="fl-note">${esc(x.note)}</span>` : "") +
             `<span class="fl-q-foot"><span class="fl-q-sub">${M.ancestors(x.id).reverse().map((a) => esc(M.byId.get(a).title)).join(" › ")}</span><button type="button" class="btn sm" data-go="${x.id}">流れで見る</button>${checkBtn(x, readOnly())}</span></span></div>`,
         )
         .join("")
     : `<p class="fl-sum">いま、あなたの番はありません。</p>`;
   if (dom.list._html !== html) dom.list.innerHTML = dom.list._html = html;
-}
-
-// 右の欄の幅。図の側は 240px 残す
-function setWidth(w) {
-  sideWidth = w && Math.round(Math.max(340, Math.min(w, dom.main.clientWidth - 240)));
-  store.set("flow.side", sideWidth);
-  dom.side.style.width = sideWidth ? `${sideWidth}px` : "";
-}
-function gripEl() {
-  const grip = h("div", { class: "fl-grip", role: "separator", tabindex: "0", "aria-orientation": "vertical", "aria-label": "右の欄の幅（左右の矢印キーでも変えられます）", title: "ドラッグで幅を変える。2 回押すと元の幅" });
-  grip.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    grip.setPointerCapture(e.pointerId);
-    const move = (ev) => setWidth(dom.main.getBoundingClientRect().right - ev.clientX);
-    grip.addEventListener("pointermove", move);
-    grip.addEventListener("lostpointercapture", () => grip.removeEventListener("pointermove", move), { once: true });
-  });
-  grip.addEventListener("dblclick", () => setWidth(null));
-  grip.addEventListener("keydown", (e) => {
-    const step = { ArrowLeft: 40, ArrowRight: -40 }[e.key];
-    if (step) (e.preventDefault(), setWidth(dom.side.offsetWidth + step));
-  });
-  return grip;
 }
 
 // ---------------- 操作 ----------------
@@ -374,11 +314,12 @@ function setZoom(z, from, to = from) {
   dom.scroller.scrollLeft += origin().left + at.x * zoom - to.x;
   dom.scroller.scrollTop += origin().top + at.y * zoom - to.y;
 }
-// 図のそのノードへ飛ぶ。閉じた親は開き、前に飛んで開いた親は閉じる。図にないノード（古いもの）は、右の欄だけに出す
-async function reveal(id) {
+// 図のそのノードへ飛ぶ。閉じた親は開き、前に飛んで開いた親は閉じる。図にないノード（古いもの）は、飛ばない
+export async function reveal(id) {
   selected = id;
   peek = id;
-  if (tab !== "flow") return go("flow");
+  if (!dom || !S.desk) return void (focus = id);
+  readDesk();
   if (!M.byId.has(id)) return draw();
   const up = M.ancestors(id);
   for (const a of autoOpened) if (!up.includes(a) && a !== id) (M.byId.has(a) && setOpen(a, false), autoOpened.delete(a));
@@ -396,27 +337,13 @@ async function reveal(id) {
 function jump(step) {
   const hit = matches();
   if (!hit.length) return;
-  sheetShut = true;
   const at = hit.findIndex((x) => x.id === selected);
-  reveal(hit[at < 0 ? (step > 0 ? 0 : hit.length - 1) : (at + step + hit.length) % hit.length].id);
+  const { id } = hit[at < 0 ? (step > 0 ? 0 : hit.length - 1) : (at + step + hit.length) % hit.length];
+  reveal(id);
+  if (detail) nav.openNode(id, { swap: true });
 }
-const go = (next) => ui.go(canonical({ view: "flow", tab: next, focus: null }));
-function close() {
-  selected = null;
-  listClosed = true;
-  // 指していたノードが URL に残っていると、同じリンクを押しても開き直せない
-  if (route.focus) return ui.go(canonical({ view: "flow", tab, focus: null }), true);
-  draw();
-}
-
-function check(id, reopen) {
-  // 送る種類は字で書き分ける（protocol の試験が、画面の送る種類を字で拾う）
-  const sent = reopen ? send({ type: "todoReopen", id }) : send({ type: "todoDone", id });
-  if (!sent) return toast("サーバーにつながっていません");
-  const title = M.byId.get(id)?.title ?? id;
-  if (reopen) return toast(`戻しました：${title}`);
-  toast(`済んだにしました：${title}`, { label: "戻す", run: () => check(id, true) });
-}
+const go = (next) => ui.go(next === "list" ? "#/yours" : "#/flow");
+const pick = (id) => nav.openNode(id, { swap: true });
 
 function click(e) {
   if (filterOpen && !e.target.closest(".fl-filter")) {
@@ -424,21 +351,19 @@ function click(e) {
     dom.tools.querySelector(".fl-filter")?.removeAttribute("open");
   }
   if (e.target.closest("a[href]")) return;
-  const t = e.target.closest("[data-check],[data-toggle],[data-tab],[data-side],[data-act],[data-go],[data-sel],.fl-box");
+  const t = e.target.closest("[data-check],[data-toggle],[data-tab],[data-act],[data-go],[data-sel],.fl-box");
   if (!t) {
-    if (e.target.closest(".fl-scroll") && selected) close();
+    if (!e.target.closest(".fl-scroll")) return;
+    if (detail) return nav.closeNode();
+    if (selected) ((selected = null), draw());
     return;
   }
   const d = t.dataset;
-  if (d.check) return check(d.check, !!d.reopen);
+  if (d.check) return check(d.check, M.byId.get(d.check)?.title ?? d.check, !!d.reopen);
   if (d.toggle) return toggle(d.toggle);
   if (d.tab) return go(d.tab);
-  if (d.side) return setSideTab(d.side);
-  if (d.go) return ((sheetShut = true), reveal(d.go));
-  if (d.sel) return ((selected = d.sel), (listClosed = false), (sheetShut = false), draw());
-  if (d.act === "close") return close();
-  if (d.act === "answer") return sendAnswer();
-  if (d.act === "fold") return toggleAnswer();
+  if (d.go) return nav.toFlow(() => reveal(d.go));
+  if (d.sel) return pick(d.sel);
   if (d.act === "prev") return jump(-1);
   if (d.act === "next") return jump(1);
   if (d.act === "openAll") return (S.desk.nodes.filter(isParent).forEach((x) => setOpen(x.id, true)), redrawFromStart());
@@ -449,11 +374,10 @@ function click(e) {
     const w = dom.canvas.offsetWidth;
     return setZoom(zoom === 1 ? Math.floor(((dom.scroller.clientWidth - 40) / w) * 20) / 20 : 1);
   }
-  if (d.id) ((selected = d.id), (sheetShut = false), draw());
+  if (d.id) pick(d.id);
 }
 
 function change(e) {
-  if (e.target.closest(".fl-form")) return onAnswer();
   if (e.target.matches(".fl-kind-sel")) return ((jumpKind = e.target.value), renderTools());
   if (e.target.closest(".fl-hide-done")) {
     hideDone = e.target.checked;
@@ -479,61 +403,42 @@ function build() {
   const scroller = h("div", { class: "fl-scroll" }, empty, sizer);
   watchZoom(scroller, (factor, from, to) => setZoom(zoom * factor, from, to));
   const list = h("div", { class: "fl-list" });
-  const history = historyPanel(closedHistory);
-  const sideEl = h("aside", { class: "fl-side" });
-  const grip = gripEl();
-  const scrim = h("div", { class: "fl-scrim", data: { act: "close" } }); // シートの後ろの暗幕（スマホ幅だけ見える）
-  const main = h("div", { class: "fl-main" }, list, scroller, grip, scrim, sideEl);
+  const main = h("div", { class: "fl-main" }, list, scroller);
   const root = h("div", { class: "fl" }, tools, main);
-  if (sideWidth) sideEl.style.width = `${sideWidth}px`;
-  sideEl.hidden = grip.hidden = scrim.hidden = true;
   root.addEventListener("click", click);
   root.addEventListener("change", change);
-  root.addEventListener("submit", (e) => e.preventDefault()); // 1 行の欄で Enter を押しても、画面を読み直さない
-  root.addEventListener("input", (e) => e.target.closest(".fl-form") && onAnswer());
   root.addEventListener("toggle", (e) => e.target.matches(".fl-filter") && (filterOpen = e.target.open), true);
   root.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && selected && !e.target.matches("textarea, input, select")) close();
     if (e.key === "Enter" && e.target.matches(".fl-box,.fl-q")) e.target.click();
   });
   boxes.clear();
   pos = new Map();
   shown = null;
-  dom = { root, tools, canvas, svg, sizer, scroller, empty, side: sideEl, grip, scrim, main, list, history };
-  document.body.append(history.el); // 画面の中に置くと、パネル内の押下が仕事の画面の操作にも届く
+  dom = { root, tools, canvas, svg, sizer, scroller, empty, list };
 }
 
-export function show(next, screen) {
+export function show(route, screen) {
   const from = dom ? tab : null;
-  const wasHistory = !!dom && inHistory();
-  route = next;
+  tab = route.tab;
   ui = screen;
-  if (!inHistory()) {
-    tab = route.tab;
-    sheetShut = shutOnRoute(sheetShut, from, tab, route.focus);
-  } else if (!from) tab = "flow";
-  if (inHistory()) {
-    // 直接開いた行き先で戻ると、アプリの外に出る。行を押して戻ってきた後も分かるように、行き先ごとに控える
-    histPushed = history.state?.pushed ?? (wasHistory ? histPushed : !!from);
-    history.replaceState({ pushed: histPushed }, "");
-  }
-  ui.setHead({ title: "仕事", actions: [iconBtn("changes", "履歴", () => ui.go("#/changes"), `hist-btn${inHistory() ? " on" : ""}`)] });
+  ui.setHead({ title: "仕事", actions: [iconBtn("changes", "履歴", () => nav.openChanges(), "hist-btn")] });
   if (!dom) build();
   if (ui.view.firstChild !== dom.root) ui.view.replaceChildren(dom.root);
-  if (inHistory()) openChanges(route.focus, () => inHistory() && draw());
-  else if (route.focus) focus = route.focus;
-  else if (tab === "flow" && from === "list" && selected) focus = selected;
+  if (tab === "flow" && from === "list" && selected) focus = selected;
   draw();
 }
+// 詳細を開いたノードを強調する（図なら、箱がまだ出ていなければそこへ飛ぶ）。閉じたら外す
+export function overlay(route) {
+  const node = route.node ?? null;
+  if (node === detail) return;
+  detail = selected = node;
+  if (node && tab === "flow" && !pos.has(node)) reveal(node);
+  else draw();
+}
 export function refresh(what) {
-  if (what === "desk") {
-    refetch();
-    if (inHistory()) reloadChanges();
-  }
   if (["desk", "tick", "refs"].includes(what)) draw();
 }
 export function leave() {
-  refetch();
-  dom?.history.el.remove();
   dom = null;
+  detail = null;
 }

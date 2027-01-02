@@ -1,51 +1,71 @@
-// 行き先（URL の # 以降）の読み書き。DOM を持たない（試験が直接呼べるように）。app.js が使う。
+// 行き先（URL の # 以降）の読み書き。DOM を持たない（試験が直接呼べるように）。
+// 行き先は「場所」と、その上に重ねるもの：#/<場所>[?changes[=<ノードの ID>]][&node=<ノードの ID>]。
+// 場所は #/flow・#/yours・#/chat・#/agents・#/agents/<名前>・#/retired/<名前>・#/settings。node はノードの詳細、changes は履歴のパネル
 import { workFocus } from "./refs-logic.js";
 
-// 仕事の画面の行き先。tab は flow（全体の流れ）・list（あなたの番）・changes（履歴のパネル）。focus はノードの ID
-const work = (tab, focus = null) => ({ view: "flow", tab, focus });
+const decode = (s) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
+const nodeId = (s) => (s ? workFocus(s) : null); // s03 は s3（リンクと同じく数で比べる）
 
-// 行き先：何も付いていない URL（アプリを開いたとき）と知らない行き先は、仕事の「全体の流れ」。
-// #/todo/<ID>・#/tasks/<ID> は前の版の行き先（通知・ブックマーク・チャットの中に残る）で、同じノードに読み替える
+// 何も付いていない URL（アプリを開いたとき）と知らない行き先は、仕事の「全体の流れ」。
+// #/flow/<ID>・#/todo/<ID>・#/tasks/<ID>・#/yours/<ID>・#/changes は、通知・ブックマーク・チャットの中に残る書き方で、同じ所に読み替える。
+// 返り値の node（詳細）・changes（パネル。null は絞り込みなし）は、重ねるものがあるときだけ持つ。chat の focus は飛び先
 export function parse(hash) {
-  const [path] = (hash || "").replace(/^#\/?/, "").split("?");
-  const [a, b] = path.split("/").map((s) => {
-    try {
-      return decodeURIComponent(s);
-    } catch {
-      return s;
-    }
-  });
+  const [path, query = ""] = (hash || "").replace(/^#\/?/, "").split("?");
+  const [a, b] = path.split("/").map(decode);
+  const q = new URLSearchParams(query);
+  const over = {};
+  if (q.has("changes")) over.changes = nodeId(q.get("changes"));
+  if (q.has("node")) over.node = nodeId(q.get("node"));
+  const work = (tab) => ({ view: "flow", tab, ...(b && { node: nodeId(b) }), ...over });
   switch (a) {
     case "chat":
-      return { view: "talk", focus: /^m\d+$/.test(b ?? "") ? b : null };
+      return { view: "talk", focus: /^m\d+$/.test(b ?? "") ? b : null, ...over };
+    case "yours":
+      return work("list");
+    case "changes":
+      return { view: "flow", tab: "flow", changes: nodeId(b), ...over };
+    case "agents":
+      return { ...(b ? { view: "chat", name: b } : { view: "agents" }), ...over };
+    case "retired":
+      return { ...(b ? { view: "retired", name: b } : { view: "agents" }), ...over };
+    case "settings":
+      return { view: "settings", ...over };
     case "flow":
     case "todo":
     case "tasks":
-      return work("flow", b ? workFocus(b) : null); // s03 は s3（リンクと同じく数で比べる）
-    case "yours":
-      return work("list", b ? workFocus(b) : null);
-    case "changes":
-      return work("changes", b || null);
-    case "agents":
-      return b ? { view: "chat", name: b } : { view: "agents" };
-    case "retired":
-      return b ? { view: "retired", name: b } : { view: "agents" };
-    case "settings":
-      return { view: "settings" };
-    default:
       return work("flow");
+    default:
+      return { view: "flow", tab: "flow", ...over };
   }
 }
-const WORK_HASH = { flow: "#/flow", list: "#/yours", changes: "#/changes" };
-export const canonical = (r) =>
-  ({ talk: "#/chat", flow: r.view === "flow" ? `${WORK_HASH[r.tab]}${r.focus ? `/${encodeURIComponent(r.focus)}` : ""}` : "", agents: "#/agents", chat: `#/agents/${encodeURIComponent(r.name)}`, retired: `#/retired/${encodeURIComponent(r.name)}`, settings: "#/settings" })[r.view];
 
-// 行き先の書き方をそろえるときの URL。basePlan の replace（飛ぶ ID を外すなど）があればそれ、なければ canonical のまま（# だけも、そろえる）
-export const canonicalFix = (plan, want) => plan?.replace ?? want;
+// 場所だけの URL（チャットの飛び先は、一度きりの印なので持たない）
+export const placeOf = (r) =>
+  ({
+    talk: () => "#/chat",
+    flow: () => (r.tab === "list" ? "#/yours" : "#/flow"),
+    agents: () => "#/agents",
+    chat: () => `#/agents/${encodeURIComponent(r.name)}`,
+    retired: () => `#/retired/${encodeURIComponent(r.name)}`,
+    settings: () => "#/settings",
+  })[r.view]();
 
-// チャットの中の m のリンク（#/chat/<m の ID>）を、ハッシュを変えずにその場で飛ぶための ID。修飾キー・中ボタンは、ブラウザーに任せる（null）
-export function chatJumpId(href, e) {
-  const id = /^#[/]chat[/](m[0-9]+)$/.exec(href ?? "")?.[1];
-  if (!id || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return null;
-  return id;
+// 重ねるものも含めた URL
+export function canonical(r) {
+  const q = [];
+  if (r.changes !== undefined) q.push(r.changes ? `changes=${encodeURIComponent(r.changes)}` : "changes");
+  if (r.node) q.push(`node=${encodeURIComponent(r.node)}`);
+  return `${placeOf(r)}${q.length ? `?${q.join("&")}` : ""}`;
+}
+
+// 画面の中で移るリンクの行き先。左クリックだけ（修飾キー・ほかのボタンはブラウザーに任せる）。ほかは null
+export function inAppHref(href, e) {
+  if (!href?.startsWith("#/") || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return null;
+  return href;
 }

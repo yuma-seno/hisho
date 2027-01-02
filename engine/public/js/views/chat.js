@@ -4,6 +4,7 @@
 import { composer } from "../composer.js";
 import { on, send } from "../conn.js";
 import { mdDiv, userBubble } from "../md.js";
+import { openModal } from "../nav.js";
 import { ACTIVITY, S, activityOf, agentOf, cardsFor, labelOf, headSub, retiredDay, retiredOf } from "../state.js";
 import { draftKey, moreCacheable } from "./talk-logic.js";
 import { $, avatar, btn, copyText, dayKey, dayLabel, div, esc, h, icon, iconBtn, pad, SECRETARY, store, timeEl, toast } from "../util.js";
@@ -72,7 +73,18 @@ root.addEventListener("drop", (e) => {
 
 // ---------------- 開く・閉じる ----------------
 
-export function show(route, ui) {
+// 読んでいた位置（いちばん下にいれば null）：上端に見えているまとまりの番号と、そのずれ
+let kept = null; // 戻す位置。会話を取り直して窓が届いたら当てる
+export function position() {
+  if (!view.ready) return kept;
+  if (atBottom()) return null;
+  const top = logEl.getBoundingClientRect().top;
+  const b = [...blocks()].find((x) => x.getBoundingClientRect().bottom > top);
+  return b ? { index: Number(b.dataset.first), off: b.getBoundingClientRect().top - top } : null;
+}
+
+export function show(route, ui, keep = null) {
+  kept = keep;
   uiRef = ui;
   shown = true;
   const name = route.name;
@@ -118,7 +130,7 @@ export function refresh(what) {
 function requestView() {
   const j = S.jumpTo;
   if (j && j.agent === cur) (S.jumpTo = null), send({ type: "jumpId", agent: cur, id: j.id });
-  else send({ type: "view", agent: cur });
+  else send({ type: "view", agent: cur, ...(kept && { at: kept.index }) });
 }
 
 // ---------------- 見出し・帯・裏の処理 ----------------
@@ -468,6 +480,12 @@ function settleInflight(m) {
   toast(`${labelOf(m.agent)} に送った文が届いていませんでした（書きかけに戻しました）`);
 }
 
+function restore() {
+  const b = [...blocks()].find((x) => Number(x.dataset.first) <= kept.index && kept.index <= Number(x.dataset.last));
+  if (!b) return scrollToBottom();
+  logEl.scrollTop += b.getBoundingClientRect().top - logEl.getBoundingClientRect().top - kept.off;
+}
+
 function showWindow(m) {
   settleInflight(m);
   view.ready = true;
@@ -483,7 +501,9 @@ function showWindow(m) {
   topLoader.hidden = true;
   if (!m.total) itemsEl.append(div("empty", !agentOf(cur) && retiredOf(cur) ? "会話の記録がありません。" : cur === SECRETARY ? "秘書の会話はまだありません。" : `まだ話していません。${labelOf(cur)}に書くと会話が始まります。`));
   if (m.focus != null) focusIndex(m.focus);
+  else if (kept) restore();
   else scrollToBottom();
+  kept = null;
   if (m.missing) toast("その位置が見つかりませんでした（最新を出しています）");
   afterScroll();
   requestAnimationFrame(checkEdges); // 短くて画面が埋まらないと、スクロールが起きないので、ここでも上下を読む
@@ -659,7 +679,7 @@ function openJump() {
   $("jumpAt").value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
   $("jumpDays").innerHTML = '<div class="empty">読み込み中…</div>';
   send({ type: "days", agent: cur });
-  if (!$("jump").open) $("jump").showModal();
+  openModal($("jump"));
 }
 function renderDays(days) {
   if (!days.length) return ($("jumpDays").innerHTML = '<div class="empty">まだ会話はありません</div>');

@@ -1,6 +1,7 @@
 // 仕事の右の欄の「回答欄」を描く。ノードの card に書かれたデータから作る（説明は card-desc.js）。
 // 回答欄の値で変わる所（使える欄・ボタン）は、描き直さずに sync で切り替える（打っている欄を保つため）
 import { answerOf, enabled, missing } from "../flow-form.js";
+import { openModal } from "../nav.js";
 import { esc, h } from "../util.js";
 
 const choice = (kind, f, { value: v, label: name, desc }) => `<label class="fl-opt"><input type="${kind}" name="fl-${f.key}" value="${esc(v)}"><span><b>${esc(name)}</b>${desc ? `<small>${esc(desc)}</small>` : ""}</span></label>`;
@@ -76,5 +77,5 @@ export const summary = (fields, values) =>
 export function zoomImage(src, alt) {
   const d = h("dialog", { class: "fl-zoomed", onclick: () => d.close(), onclose: () => d.remove() }, h("img", { src, alt }));
   document.body.append(d);
-  d.showModal();
+  openModal(d);
 }

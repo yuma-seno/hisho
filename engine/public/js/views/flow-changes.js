@@ -1,5 +1,5 @@
-// 仕事の画面の「履歴」：右から開くパネルに、机の変化の記録を新しい順に出す。snapshot には入らないので、開いたとき changesOpen で取る。
-// 行を押すと、そのノードの詳細を下の画面に出す（ノードで絞った一覧は #/changes/<ID>）
+// 「履歴」：右から開くパネルに、机の変化の記録を新しい順に出す。snapshot には入らないので、開いたとき changesOpen で取る。
+// 行を押すと、そのノードの詳細を出す（ノードで絞った一覧は ?changes=<ID>）。開け閉めは node-pane.js
 import { on, send } from "../conn.js";
 import { backdropCloses } from "../dlg-nav.js";
 import { mdDiv } from "../md.js";
