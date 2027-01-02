@@ -1,18 +1,19 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T08:34:29.606Z",
+  "generatedAt": "2027-01-02T08:37:01.548Z",
   "fullReadAt": "2027-01-02T08:04:35.697Z",
+  "runNumber": "428",
   "truncated": [],
   "issues": [
     {
       "number": 648,
       "title": "動画生成（video）に、完全ローカル・オフラインの日本語 TTS（Kokoro-82M / sherpa-onnx）を組み込む",
       "url": "https://github.com/yuma-seno/hisho/issues/648",
-      "state": "needs",
-      "subtreeState": "needs",
+      "state": "running",
+      "subtreeState": "running",
       "labels": [
-        "atomaton/waiting-for-person"
+        "atomaton/in-progress"
       ],
       "author": {
         "login": "yuma-seno",
@@ -35,7 +36,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T08:27:17Z",
+      "updatedAt": "2027-01-02T08:36:57Z",
       "prs": []
     },
     {
