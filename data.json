@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T11:32:57.951Z",
+  "generatedAt": "2027-01-02T11:35:28.599Z",
   "fullReadAt": "2027-01-02T11:03:36.806Z",
   "runNumber": "1413",
   "truncated": [],
@@ -33,27 +33,25 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T11:03:27Z",
+      "updatedAt": "2027-01-02T11:34:42Z",
       "prs": [
         {
           "number": 653,
           "title": "説明動画の長い無音を、実発話長ベースの時間割でなくす（#652）",
           "url": "https://github.com/yuma-seno/hisho/pull/653",
-          "state": "OPEN",
-          "turnState": "running",
+          "state": "MERGED",
+          "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-02T11:32:50Z",
+          "labels": [],
+          "updatedAt": "2027-01-02T11:35:22Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "engineer",
+          "agent": "reviewer",
           "issues": [
             652
           ]
