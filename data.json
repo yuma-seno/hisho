@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T09:10:21.052Z",
+  "generatedAt": "2027-01-02T09:13:53.442Z",
   "fullReadAt": "2027-01-02T09:04:20.316Z",
-  "runNumber": "1402",
+  "runNumber": "1403",
   "truncated": [],
   "issues": [
     {
@@ -49,7 +49,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-02T09:09:25Z",
+          "updatedAt": "2027-01-02T09:13:27Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -5112,6 +5112,24 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 650,
+      "title": "Take Atomaton v0.46.6 onto this tree",
+      "url": "https://github.com/yuma-seno/hisho/pull/650",
+      "state": "OPEN",
+      "turnState": "open",
+      "draft": false,
+      "checks": "PENDING",
+      "labels": [],
+      "updatedAt": "2027-01-02T09:10:56Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
     {
       "number": 647,
       "title": "release: declare 0.14.6",
