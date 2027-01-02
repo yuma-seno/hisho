@@ -128,7 +128,7 @@ index 598750326..ae424374c 100644
  ## `addsumtech/topic-to-video` — no code
  
 diff --git a/tools/render/skills/explainer-video/SKILL.md b/tools/render/skills/explainer-video/SKILL.md
-index a12463baf..d7522d4a6 100644
+index a12463baf..8709e9a80 100644
 --- a/tools/render/skills/explainer-video/SKILL.md
 +++ b/tools/render/skills/explainer-video/SKILL.md
 @@ -1,12 +1,12 @@
@@ -172,7 +172,7 @@ index a12463baf..d7522d4a6 100644
 +| どう変わるか（しくみ・後） | どこをどう直し、挙動がどうなるか |
 +| 確認するところ | 読み手が判断・確認する点 |
 +
-+ひな形は 30 秒の 5 段なので、`DURATION`（実際の秒は `DURATION × SCALE`）・`SEG`・`NARRATION` を合わせて書き換える。
++ひな形は 30 秒の 5 段なので、`DURATION`（実際の秒は `DURATION × SCALE`）・`SEG`・`NARRATION` を合わせて書き換える。軽い型では `INTRO` を `null` にする（表紙と出だしのフェードがなくなり、コマ 0 から絵が出る。残すと表紙が 1 区切り目の「前」を隠す）。
 +
 +カード向けでない、仕組みをじっくり説明する動画は次の 5 段。
 +
@@ -211,7 +211,7 @@ index a12463baf..d7522d4a6 100644
  edge-tts が無いのに `--narrate` を付けると、入れ方を出して止まる。黙って無音にしたものは出さない。
  
 diff --git a/tools/render/skills/explainer-video/template.html b/tools/render/skills/explainer-video/template.html
-index c623804f5..636b9c060 100644
+index c623804f5..f8282c449 100644
 --- a/tools/render/skills/explainer-video/template.html
 +++ b/tools/render/skills/explainer-video/template.html
 @@ -4,7 +4,7 @@
@@ -383,12 +383,13 @@ index c623804f5..636b9c060 100644
      }
    }
  
-@@ -180,16 +115,16 @@
+@@ -180,16 +115,17 @@
  
    // ===== CONTENT — the section you edit. Everything above is the engine. =====
    const TITLE = 'HTTPリクエストの旅';
 -  const INTRO = { num: '?', title: 'Enter を押した、そのあと', sub: '画面は、どこから来るのか', color: C.user };
 -  // Timeline segments: s/e in seconds on the animation timeline, c is the accent colour,
++  // INTRO = null drops the title card (short videos, where it would hide the first segment).
 +  const INTRO = { title: 'Enter を押した、そのあと', sub: '画面は、どこから来るのか' };
 +  // Timeline segments: s/e in seconds on the animation timeline,
    // cap is the caption under the title (empty for the intro). They must tile 0 ~ DURATION
@@ -407,7 +408,7 @@ index c623804f5..636b9c060 100644
    ];
    // The lines are drawn as subtitles, and are also what `video make --narrate` speaks.
    // Narration: [start on the animation timeline (seconds), text]. A line has to finish
-@@ -205,54 +140,29 @@
+@@ -205,56 +141,32 @@
      [11.8, '同じ要求なら、二回目はキャッシュが答えます。']
    ];
  
@@ -474,10 +475,15 @@ index c623804f5..636b9c060 100644
      const t = frame / FPS / SCALE, seg = segAt(t);      // t: animation timeline in seconds
 -    ctx.clearRect(0, 0, W, H);
 -    background(t);
+-    withA(prog(t, 2.2, 2.9), () => { header(t, seg); scene(t); });
+-    intro(t);
 +    ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
-     withA(prog(t, 2.2, 2.9), () => { header(t, seg); scene(t); });
-     intro(t);
++    // With no title card (INTRO = null) there is nothing to fade in after: draw from frame 0.
++    withA(INTRO ? prog(t, 2.2, 2.9) : 1, () => { header(t, seg); scene(t); });
++    if (INTRO) intro(t);
      progress(t);
+     subtitle(frame / FPS);
+   }
 diff --git a/tools/render/skills/render/SKILL.md b/tools/render/skills/render/SKILL.md
 index 4b9c1127c..4a1e92cf6 100644
 --- a/tools/render/skills/render/SKILL.md
