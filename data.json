@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T07:36:39.760Z",
+  "generatedAt": "2027-01-02T07:38:59.172Z",
   "fullReadAt": "2027-01-02T07:04:07.139Z",
   "runNumber": "1398",
   "truncated": [],
@@ -36,8 +36,28 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T07:36:28Z",
+      "updatedAt": "2027-01-02T07:38:31Z",
       "prs": [
+        {
+          "number": 646,
+          "title": "ffmpeg：Mac arm64 の配布元を分ける理由のコメントを直す",
+          "url": "https://github.com/yuma-seno/hisho/pull/646",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [],
+          "updatedAt": "2027-01-02T07:38:29Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            639
+          ]
+        },
         {
           "number": 643,
           "title": "video：edge-tts を内蔵し、ffmpeg を自動で取得する",
