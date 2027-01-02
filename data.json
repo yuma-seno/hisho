@@ -1,11 +1,40 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T05:47:11.667Z",
+  "generatedAt": "2027-01-02T05:47:40.256Z",
   "fullReadAt": "2027-01-02T05:04:03.181Z",
-  "runNumber": "1379",
+  "runNumber": "124",
   "truncated": [],
   "issues": [
+    {
+      "number": 639,
+      "title": "動画生成（video）で edge-tts を標準内蔵し、ffmpeg を OS 別自動取得で Win / Mac / Linux 共通にすぐ動かせるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/639",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-02T05:47:36Z",
+      "prs": []
+    },
     {
       "number": 637,
       "title": "問いのカードで動画説明（explainer-video）と修正内容の具体記述を確実に使うよう secretary.md と動画スキルを改訂する",
@@ -123,28 +152,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 639,
-      "title": "動画生成（video）で edge-tts を標準内蔵し、ffmpeg を OS 別自動取得で Win / Mac / Linux 共通にすぐ動かせるようにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/639",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-02T05:44:58Z",
-      "prs": []
     },
     {
       "number": 563,
