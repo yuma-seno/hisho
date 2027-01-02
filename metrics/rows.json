@@ -52477,17 +52477,19 @@
     {
       "path": "sessions/issue-648/atomaton.json",
       "agent": "atomaton",
-      "messages": 5,
-      "calls": 1,
+      "messages": 17,
+      "calls": 5,
       "failed": 0,
       "refused": 0,
       "skills": [],
       "reported": true,
       "tools": {
-        "bash": 1
+        "bash": 2,
+        "grep": 2,
+        "read": 1
       },
       "acts": {
-        "other": 1
+        "other": 2
       },
       "runs": [
         {
@@ -52516,6 +52518,25 @@
             },
             "web": {
               "fetch": 15
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2027-01-02T08:38:05Z",
+          "ended": "2027-01-02T08:38:35Z",
+          "seconds": 30,
+          "ended_because": "completed",
+          "messages": 17,
+          "compactions": 0,
+          "iterations": 4,
+          "server_calls": {
+            "files": {
+              "grep": 2,
+              "read": 1
+            },
+            "shell": {
+              "bash": 1
             }
           },
           "loop_recoveries": 0
