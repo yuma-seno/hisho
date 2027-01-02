@@ -1,0 +1,889 @@
+5a251b2 Merge pull request #656 from yuma-seno/atomaton/issue-655
+commit 5a251b26fb0edb05770acb899eadd5316d10c102
+Author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+Date:   Sat Jan 2 13:04:38 2027 +0000
+
+    Merge pull request #656 from yuma-seno/atomaton/issue-655
+    
+    explainer-video: 固定の 5 段構成表を削り、6 原則と柔軟な構成にする
+
+ .github/atomaton-release.json                      |   210 +
+ .github/atomaton-runtime/config-declaration.json   |   207 +
+ .github/atomaton-runtime/defaults.yaml             |   388 +
+ .github/atomaton-runtime/local-scripts/update.ts   |  9228 ++++++
+ .../scripts/aggregate-sub-issues.ts                |  6123 ++++
+ .github/atomaton-runtime/scripts/ask-again.ts      |   493 +
+ .github/atomaton-runtime/scripts/auto-merge.ts     |  4944 +++
+ .github/atomaton-runtime/scripts/check-ending.ts   |   521 +
+ .../atomaton-runtime/scripts/check-live-tools.ts   |  4442 +++
+ .../scripts/check-sub-issue-closure.ts             |  1223 +
+ .github/atomaton-runtime/scripts/check-verdict.ts  |    98 +
+ .../scripts/checkout-issue-branch.ts               |   431 +
+ .../atomaton-runtime/scripts/checkout-pr-branch.ts |   433 +
+ .github/atomaton-runtime/scripts/claim-turn.ts     |  4953 +++
+ .../scripts/clone-declared-repositories.ts         |   157 +
+ .../scripts/close-with-remove-branch.ts            |  3440 +++
+ .../atomaton-runtime/scripts/collect-metrics.ts    |  1512 +
+ .../atomaton-runtime/scripts/compose-agent-def.ts  |  4140 +++
+ .github/atomaton-runtime/scripts/decide-reask.ts   |  4759 +++
+ .../atomaton-runtime/scripts/decide-turn-ending.ts |  4571 +++
+ .github/atomaton-runtime/scripts/dispatch-agent.ts |  7068 +++++
+ .github/atomaton-runtime/scripts/dispatch-ci.ts    |  2422 ++
+5a251b2 Merge pull request #656 from yuma-seno/atomaton/issue-655
+commit 5a251b26fb0edb05770acb899eadd5316d10c102
+Author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+Date:   Sat Jan 2 13:04:38 2027 +0000
+
+    Merge pull request #656 from yuma-seno/atomaton/issue-655
+    
+    explainer-video: 固定の 5 段構成表を削り、6 原則と柔軟な構成にする
+
+ .github/atomaton-release.json                      |   210 +
+ .github/atomaton-runtime/config-declaration.json   |   207 +
+ .github/atomaton-runtime/defaults.yaml             |   388 +
+ .github/atomaton-runtime/local-scripts/update.ts   |  9228 ++++++
+ .../scripts/aggregate-sub-issues.ts                |  6123 ++++
+ .github/atomaton-runtime/scripts/ask-again.ts      |   493 +
+ .github/atomaton-runtime/scripts/auto-merge.ts     |  4944 +++
+ .github/atomaton-runtime/scripts/check-ending.ts   |   521 +
+ .../atomaton-runtime/scripts/check-live-tools.ts   |  4442 +++
+ .../scripts/check-sub-issue-closure.ts             |  1223 +
+ .github/atomaton-runtime/scripts/check-verdict.ts  |    98 +
+ .../scripts/checkout-issue-branch.ts               |   431 +
+ .../atomaton-runtime/scripts/checkout-pr-branch.ts |   433 +
+ .github/atomaton-runtime/scripts/claim-turn.ts     |  4953 +++
+ .../scripts/clone-declared-repositories.ts         |   157 +
+ .../scripts/close-with-remove-branch.ts            |  3440 +++
+ .../atomaton-runtime/scripts/collect-metrics.ts    |  1512 +
+ .../atomaton-runtime/scripts/compose-agent-def.ts  |  4140 +++
+ .github/atomaton-runtime/scripts/decide-reask.ts   |  4759 +++
+ .../atomaton-runtime/scripts/decide-turn-ending.ts |  4571 +++
+ .github/atomaton-runtime/scripts/dispatch-agent.ts |  7068 +++++
+ .github/atomaton-runtime/scripts/dispatch-ci.ts    |  2422 ++
+ .../scripts/dispatch-deploy-entry.ts               |  2494 ++
+ .../scripts/dispatch-if-siblings-done.ts           |  6121 ++++
+ .../atomaton-runtime/scripts/dispatch-new-tags.ts  |  2448 ++
+ .../scripts/dispatch-post-merge.ts                 |  5993 ++++
+ .../scripts/dispatch-pr-validation.ts              |  3117 ++
+ .../atomaton-runtime/scripts/dispatch-update.ts    |  1712 ++
+ .../atomaton-runtime/scripts/expire-checks-wait.ts |  5457 ++++
+ .github/atomaton-runtime/scripts/fetch-events.ts   |  2593 ++
+ .github/atomaton-runtime/scripts/fetch-fonts.ts    |   206 +
+ .github/atomaton-runtime/scripts/fetch-reranker.ts |  1102 +
+ .github/atomaton-runtime/scripts/freeze-guard.ts   |  2413 ++
+ .github/atomaton-runtime/scripts/freeze-tree.ts    |  3008 ++
+ .../scripts/grant-tool-traversal.ts                |   161 +
+ .../scripts/guard-command-on-closed.ts             |  1794 ++
+ .../scripts/guard-comment-during-run.ts            |  3207 ++
+ .../scripts/inject-callees-notice.ts               |   111 +
+ .../scripts/inject-dispatcher-notice.ts            |    88 +
+ .../scripts/inject-ending-rejection.ts             |   116 +
+ .../scripts/inject-loop-continuation.ts            |   161 +
+ .../scripts/inject-uncommitted-notice.ts           |    76 +
+ .github/atomaton-runtime/scripts/install-fonts.ts  |   229 +
+ .github/atomaton-runtime/scripts/launch-atoma.ts   |   432 +
+ .../scripts/launch-gate-waiting.ts                 |  1729 ++
+ .github/atomaton-runtime/scripts/launch-gate.ts    |  6749 +++++
+ .github/atomaton-runtime/scripts/log-rate-limit.ts |   668 +
+ .../scripts/manage-dispatch-loop.ts                |  1829 ++
+ .../atomaton-runtime/scripts/manage-turn-labels.ts |  5417 ++++
+ .github/atomaton-runtime/scripts/merge-queue.ts    |  9146 ++++++
+ .../scripts/merge-tool-packages.ts                 |   451 +
+ .../scripts/notify-limit-reached.ts                |  4602 +++
+ .../atomaton-runtime/scripts/notify-new-release.ts |  3293 ++
+ .../atomaton-runtime/scripts/notify-pr-rejected.ts |  4374 +++
+ .../scripts/parse-comment-command.ts               |  1113 +
+ .../atomaton-runtime/scripts/parse-pr-metadata.ts  |   372 +
+ .../scripts/patrol-runner-health.ts                |  1272 +
+ .github/atomaton-runtime/scripts/patrol-turns.ts   | 11621 +++++++
+ .github/atomaton-runtime/scripts/plan-checks.ts    |  1137 +
+ .github/atomaton-runtime/scripts/plan-deploy.ts    |  2023 ++
+ .../scripts/plan-environment-extras.ts             |  1181 +
+ .../scripts/post-loop-limit-notice.ts              |  1109 +
+ .../scripts/post-notice-comment.ts                 |   864 +
+ .../scripts/post-result-comment.ts                 |  5923 ++++
+ .../scripts/prune-atomaton-data.ts                 |  3020 ++
+ .../scripts/prune-rescue-branches.ts               |  2502 ++
+ .github/atomaton-runtime/scripts/read-callees.ts   |  1756 ++
+ .../atomaton-runtime/scripts/read-run-ending.ts    |   193 +
+ .../atomaton-runtime/scripts/read-secret-names.ts  |   509 +
+ .../scripts/reconcile-github-session.ts            |   764 +
+ .../scripts/reconcile-run-ending.ts                |  5982 ++++
+ .../atomaton-runtime/scripts/record-gh-calls.ts    |   546 +
+ .../scripts/record-run-metadata.ts                 |   104 +
+ .github/atomaton-runtime/scripts/redact-stream.ts  |    66 +
+ .../scripts/release-verify-entry.ts                |   865 +
+ .../scripts/reopen-if-branch-remains.ts            |  1579 +
+ .../scripts/report-cancelled-run.ts                |  4870 +++
+ .../scripts/report-config-findings.ts              |  5749 ++++
+ .../scripts/report-pre-claim-failure.ts            |  4842 +++
+ .../scripts/report-validation-failure.ts           |  4595 +++
+ .github/atomaton-runtime/scripts/request-stop.ts   |  7922 +++++
+ .../atomaton-runtime/scripts/rescue-work-tree.ts   |  1028 +
+ .../scripts/resolve-entry-agent.ts                 |  1093 +
+ .../scripts/resolve-issue-branch.ts                |  2628 ++
+ .github/atomaton-runtime/scripts/resolve-notify.ts |  1259 +
+ .../scripts/resolve-orchestrator-parent.ts         |  1203 +
+ .../atomaton-runtime/scripts/resolve-pr-branch.ts  |  1289 +
+ .../atomaton-runtime/scripts/resolve-reranker.ts   |  1088 +
+ .../scripts/resolve-resume-agent.ts                |  1832 ++
+ .../scripts/restore-agent-session.ts               |   431 +
+ .../atomaton-runtime/scripts/restore-workspace.ts  |  1471 +
+ .github/atomaton-runtime/scripts/resume-subtree.ts |  4808 +++
+ .../scripts/resume-waiting-issue.ts                |  5812 ++++
+ .../scripts/run-environment-setup.ts               |  1183 +
+ .../atomaton-runtime/scripts/save-agent-session.ts |  1311 +
+ .github/atomaton-runtime/scripts/save-workspace.ts |   443 +
+ .github/atomaton-runtime/scripts/scan-secrets.ts   |  1612 +
+ .../atomaton-runtime/scripts/signal-validation.ts  |  2925 ++
+ .github/atomaton-runtime/scripts/stop-on-close.ts  |  3284 ++
+ .../atomaton-runtime/scripts/stop-on-pr-close.ts   |  2874 ++
+ .github/atomaton-runtime/scripts/summarize-run.ts  |   119 +
+ .github/atomaton-runtime/scripts/unfreeze-tree.ts  |  7439 +++++
+ .../atomaton-runtime/scripts/update-atomaton.ts    |  9104 ++++++
+ .../scripts/validate-deliverable.ts                |  6307 ++++
+ .../scripts/validate-pull-request.ts               |  7879 +++++
+ .../scripts/verify-followed-definitions.ts         |   153 +
+ .../scripts/verify-update-overwrite.ts             |  1320 +
+ .github/atomaton-runtime/scripts/warn-runs-on.ts   |   507 +
+ .github/atomaton-runtime/scripts/watch-for-stop.ts |  1072 +
+ .../scripts/write-credentials-file.ts              |   155 +
+ .../scripts/write-issue-tree-dashboard.ts          |  3053 ++
+ .../scripts/write-metrics-report.ts                |  1748 ++
+ .../atomaton-runtime/scripts/write-tools-file.ts   |   572 +
+ .../tools/hooks/archive-before-compaction.ts       |   187 +
+ .../tools/hooks/delegate-shell-guard.ts            |   462 +
+ .../atomaton-runtime/tools/hooks/files-guard.ts    |    75 +
+ .../tools/hooks/note-file-opened.ts                |    41 +
+ .../atomaton-runtime/tools/hooks/shell-guard.ts    |   462 +
+ .../tools/hooks/workspace-guard.ts                 |   111 +
+ .github/atomaton-runtime/tools/mcp/atomaton.ts     | 24778 +++++++++++++++
+ .github/atomaton-runtime/tools/mcp/attachments.ts  | 21580 +++++++++++++
+ .github/atomaton-runtime/tools/mcp/delegate.ts     | 18777 ++++++++++++
+ .github/atomaton-runtime/tools/mcp/files.ts        | 18664 ++++++++++++
+ .../atomaton-runtime/tools/mcp/github-public.ts    | 19599 ++++++++++++
+ .github/atomaton-runtime/tools/mcp/github.ts       | 30169 +++++++++++++++++++
+ .github/atomaton-runtime/tools/mcp/search.ts       | 21676 +++++++++++++
+ .github/atomaton-runtime/tools/mcp/shell.ts        | 18389 +++++++++++
+ .github/atomaton-runtime/tools/mcp/web.ts          | 18422 +++++++++++
+ .github/atomaton-runtime/tools/packages.json       |     9 +
+ .github/atomaton-runtime/tools/run_as_untrusted.sh |    98 +
+ .github/atomaton/README.md                         |   262 +
+ .github/atomaton/agent-definitions/architect.md    |   130 +
+ .github/atomaton/agent-definitions/atomaton.md     |   260 +
+ .github/atomaton/agent-definitions/auditor.md      |   107 +
+ .github/atomaton/agent-definitions/designer.md     |   134 +
+ .github/atomaton/agent-definitions/engineer.md     |   203 +
+ .github/atomaton/agent-definitions/reviewer.md     |   260 +
+ .github/atomaton/config.yaml                       |   302 +
+ .github/atomaton/delegates/delegate/agent.md       |    73 +
+ .github/atomaton/delegates/delegate/tools.yaml     |    76 +
+ .github/atomaton/delegates/delegate_large/agent.md |    66 +
+ .../atomaton/delegates/delegate_large/tools.yaml   |    76 +
+ .../atomaton/delegates/delegate_readonly/agent.md  |    70 +
+ .../delegates/delegate_readonly/tools.yaml         |    36 +
+ .../delegates/delegate_readonly_large/agent.md     |    59 +
+ .../delegates/delegate_readonly_large/tools.yaml   |    36 +
+ .github/atomaton/delegates/delegates.yaml          |    41 +
+ .github/atomaton/models.yaml                       |   102 +
+ .github/atomaton/prompt-template.md                |   538 +
+ .github/atomaton/rulesets/main.json                |    34 +
+ .../skills/delivery/pipeline-setup/SKILL.md        |   324 +
+ .github/atomaton/skills/design/diagram/LICENSE.txt |    21 +
+ .github/atomaton/skills/design/diagram/SKILL.md    |    75 +
+ .../skills/design/diagram/scripts/render.mjs       |   600 +
+ .../skills/design/diagram/scripts/spec.schema.md   |   121 +
+ .../skills/design/explainer-video/LICENSE.txt      |    54 +
+ .../skills/design/explainer-video/NOTICE.md        |    46 +
+ .../skills/design/explainer-video/SKILL.md         |   171 +
+ .../design/explainer-video/scripts/check.mjs       |   253 +
+ .../skills/design/explainer-video/scripts/deps.mjs |   197 +
+ .../design/explainer-video/scripts/doctor.mjs      |   146 +
+ .../design/explainer-video/scripts/make-video.mjs  |   207 +
+ .../explainer-video/scripts/preview-plan.mjs       |    20 +
+ .../skills/design/explainer-video/template.html    |   282 +
+ .github/atomaton/skills/design/screenshot/SKILL.md |    96 +
+ .../skills/design/screenshot/scripts/shot.mjs      |   238 +
+ .../screenshot/templates/comparison-table.html     |    73 +
+ .../skills/design/screenshot/templates/steps.html  |    83 +
+ .../design/screenshot/templates/summary-card.html  |    62 +
+ .../atomaton/skills/design/vector-design/SKILL.md  |   177 +
+ .../atomaton/skills/design/visual-design/SKILL.md  |    92 +
+ .github/atomaton/skills/docs/customer-doc/SKILL.md |   291 +
+ .../docs/customer-doc/assets/templates/book.fods   |   332 +
+ .../docs/customer-doc/assets/templates/deck.fodp   |   193 +
+ .../docs/customer-doc/assets/templates/report.fodt |   255 +
+ .../docs/customer-doc/scripts/customer-doc.mjs     |   550 +
+ .../skills/docs/customer-doc/scripts/deps.mjs      |   324 +
+ .../skills/engineering/environment/SKILL.md        |   126 +
+ .../skills/engineering/invariant-shape/SKILL.md    |   109 +
+ .../skills/engineering/object-design/SKILL.md      |    30 +
+ .../skills/engineering/project-bootstrap/SKILL.md  |    41 +
+ .../skills/engineering/secrets-in-a-check/SKILL.md |    87 +
+ .../atomaton/skills/engineering/testing/SKILL.md   |    59 +
+ .../skills/research/reference-repos/SKILL.md       |   148 +
+ .../atomaton/skills/research/web-search/SKILL.md   |    98 +
+ .../skills/security/agent-prompt-surface/SKILL.md  |   120 +
+ .../skills/security/gh-actions-surface/SKILL.md    |   108 +
+ .../skills/security/on-demand-audit/SKILL.md       |   304 +
+ .github/atomaton/skills/writing/japanese/SKILL.md  |   104 +
+ .../skills/writing/post-send-review/SKILL.md       |    94 +
+ .github/workflows/atomaton-check.yml               |  2334 ++
+ .github/workflows/atomaton-deploy-entry.yml        |   115 +
+ .github/workflows/atomaton-deploy.yml              |  1083 +
+ .github/workflows/atomaton-entry.yml               |   127 +
+ .github/workflows/atomaton-manual-comment.yml      |   308 +
+ .github/workflows/atomaton-merge-queue.yml         |   115 +
+ .github/workflows/atomaton-new-release.yml         |   103 +
+ .github/workflows/atomaton-patrol.yml              |   415 +
+ .github/workflows/atomaton-pr-closed.yml           |   823 +
+ .github/workflows/atomaton-pr-entry.yml            |   111 +
+ .github/workflows/atomaton-run-watch.yml           |   131 +
+ .github/workflows/atomaton-runner.yml              |  1710 ++
+ .github/workflows/atomaton-sub-issue-closed.yml    |   740 +
+ .github/workflows/atomaton-update.yml              |   113 +
+ .github/workflows/atomaton-validate-pr.yml         |   774 +
+ .github/workflows/release.yml                      |   409 +
+ .gitignore                                         |     5 +
+ LICENSE                                            |    21 +
+ README.md                                          |   151 +
+ base/antigravity/antigravity.md                    |    28 +
+ base/claude-code/claude-code.md                    |    34 +
+ .../plugins/hisho-secretary/skills/agents/SKILL.md |    97 +
+ .../hisho-secretary/skills/checkups/SKILL.md       |    55 +
+ .../hisho-secretary/skills/knowledge/SKILL.md      |    66 +
+ .../hisho-secretary/skills/onboarding/SKILL.md     |    85 +
+ .../hisho-secretary/skills/scheduling/SKILL.md     |    24 +
+ .../plugins/hisho/skills/deck-making/SKILL.md      |   157 +
+ .../hisho/skills/deck-making/assets/4plan.html     |   166 +
+ .../plugins/hisho/skills/receivers/SKILL.md        |   133 +
+ .../plugins/hisho/skills/review-and-test/SKILL.md  |    42 +
+ .../plugins/hisho/skills/sources/SKILL.md          |    36 +
+ .../plugins/hisho/skills/writing/SKILL.md          |    44 +
+ base/codex/codex.md                                |    28 +
+ base/common/AGENTS.md                              |   133 +
+ base/common/secretary.md                           |   271 +
+ bun.lock                                           |   390 +
+ bunfig.toml                                        |     4 +
+ dev/ci/watchdog.sh                                 |    74 +
+ dev/ci/watchdog.test.ts                            |   102 +
+ dev/e2e/installer.test.ts                          |   190 +
+ dev/mutate/README.md                               |    63 +
+ dev/mutate/cases/close-reason.ts                   |    31 +
+ dev/mutate/cases/exec-each.ts                      |    23 +
+ dev/mutate/cases/gh-multi.ts                       |    46 +
+ dev/mutate/cases/hrv1.ts                           |    48 +
+ dev/mutate/cases/installer.ts                      |    89 +
+ dev/mutate/cases/k113-c.ts                         |    31 +
+ dev/mutate/cases/k113-reopen.ts                    |    30 +
+ dev/mutate/cases/k113-unseen-chat.ts               |    18 +
+ dev/mutate/cases/m602-copies.ts                    |    69 +
+ dev/mutate/cases/m602-onpage.ts                    |    18 +
+ dev/mutate/cases/rel015.ts                         |    78 +
+ dev/mutate/cases/release.ts                        |    68 +
+ dev/mutate/cases/remind-alert.ts                   |    22 +
+ dev/mutate/cases/t225-a.ts                         |    83 +
+ dev/mutate/cases/t235-tag-s.ts                     |    32 +
+ dev/mutate/cases/t236-img.ts                       |    40 +
+ dev/mutate/cases/t236-review.ts                    |    89 +
+ dev/mutate/cases/t246.ts                           |    30 +
+ dev/mutate/cases/ui-dialog.ts                      |    28 +
+ dev/mutate/cases/workflow.ts                       |    35 +
+ dev/mutate/mutate.ts                               |   150 +
+ dev/release/pack.ts                                |    77 +
+ dev/release/release.ts                             |   130 +
+ docs/README.md                                     |    13 +
+ docs/customize.md                                  |   128 +
+ docs/dev/README.md                                 |    26 +
+ docs/dev/design.md                                 |   358 +
+ docs/dev/release.md                                |     6 +
+ docs/dev/testing.md                                |    13 +
+ docs/dev/verification/antigravity.md               |   584 +
+ docs/dev/verification/codex.md                     |   272 +
+ docs/how-it-works.md                               |    89 +
+ docs/images/hero.svg                               |    22 +
+ docs/images/screen-agents.png                      |   Bin 0 -> 260470 bytes
+ docs/images/screen-chat.png                        |   Bin 0 -> 323390 bytes
+ docs/images/screen-work.png                        |   Bin 0 -> 344448 bytes
+ docs/install.md                                    |   101 +
+ docs/runtimes.md                                   |   149 +
+ docs/usage.md                                      |   117 +
+ engine/bunfig.toml                                 |     2 +
+ engine/lib/acp/agent-mcp.ts                        |    54 +
+ engine/lib/acp/client.ts                           |  1163 +
+ engine/lib/acp/permission.ts                       |    90 +
+ engine/lib/acp/quota.ts                            |    98 +
+ engine/lib/acp/tasks.ts                            |   133 +
+ engine/lib/adapters/antigravity/agy-path.ts        |    16 +
+ engine/lib/adapters/antigravity/definition.ts      |    39 +
+ engine/lib/adapters/antigravity/driver.ts          |   210 +
+ engine/lib/adapters/claude-code/claude-home.ts     |    21 +
+ engine/lib/adapters/claude-code/claude-path.ts     |    18 +
+ engine/lib/adapters/claude-code/definition.ts      |    48 +
+ engine/lib/adapters/claude-code/driver.ts          |   122 +
+ engine/lib/adapters/claude-code/entry-check.ts     |    34 +
+ engine/lib/adapters/claude-code/env.ts             |    11 +
+ engine/lib/adapters/claude-code/permission.ts      |    44 +
+ engine/lib/adapters/claude-code/startup-check.ts   |    93 +
+ engine/lib/adapters/claude-code/turn-text.ts       |    24 +
+ engine/lib/adapters/claude-code/version-guard.ts   |    71 +
+ engine/lib/adapters/codex/codex-path.ts            |    15 +
+ engine/lib/adapters/codex/definition.ts            |    48 +
+ engine/lib/adapters/codex/driver.ts                |   112 +
+ engine/lib/adapters/files/desk-store.ts            |   226 +
+ engine/lib/app/agent-skills.ts                     |    39 +
+ engine/lib/app/agents.ts                           |   249 +
+ engine/lib/app/alerts.ts                           |    92 +
+ engine/lib/app/archive-search.ts                   |    26 +
+ engine/lib/app/archive-status.ts                   |    58 +
+ engine/lib/app/config-form.ts                      |    12 +
+ engine/lib/app/config.ts                           |    73 +
+ engine/lib/app/desk-instance.ts                    |    22 +
+ engine/lib/app/inbox.ts                            |   197 +
+ engine/lib/app/parts-patrol.ts                     |    43 +
+ engine/lib/app/paths.ts                            |    32 +
+ engine/lib/app/patrol.ts                           |    41 +
+ engine/lib/app/pause.ts                            |    41 +
+ engine/lib/app/receiver.ts                         |   107 +
+ engine/lib/app/record.ts                           |   175 +
+ engine/lib/app/remind.ts                           |    17 +
+ engine/lib/app/runtime-status.ts                   |    22 +
+ engine/lib/app/send-queue.ts                       |    65 +
+ engine/lib/app/session.ts                          |   331 +
+ engine/lib/app/spend.ts                            |   259 +
+ engine/lib/app/status.ts                           |    10 +
+ engine/lib/app/sync-files.ts                       |    54 +
+ engine/lib/app/tool-context.ts                     |    47 +
+ engine/lib/app/tool-kits.ts                        |    64 +
+ engine/lib/app/turn-alert.ts                       |    36 +
+ engine/lib/app/user-actions.ts                     |    87 +
+ engine/lib/app/watch.ts                            |   171 +
+ engine/lib/app/work.ts                             |    89 +
+ engine/lib/archive/README.md                       |   119 +
+ engine/lib/archive/adapters/api.ts                 |    21 +
+ engine/lib/archive/adapters/github/fakes.ts        |    74 +
+ engine/lib/archive/adapters/github/gh.ts           |   132 +
+ engine/lib/archive/adapters/github/index.ts        |    12 +
+ engine/lib/archive/adapters/github/source.test.ts  |    39 +
+ engine/lib/archive/adapters/github/source.ts       |   450 +
+ engine/lib/archive/adapters/registry.ts            |    68 +
+ engine/lib/archive/adapters/websocket/README.md    |    67 +
+ engine/lib/archive/adapters/websocket/extract.ts   |    62 +
+ engine/lib/archive/adapters/websocket/index.ts     |    12 +
+ engine/lib/archive/adapters/websocket/source.ts    |   196 +
+ engine/lib/archive/bin/health.ts                   |    14 +
+ engine/lib/archive/bin/image.ts                    |    27 +
+ engine/lib/archive/bin/login.ts                    |    42 +
+ engine/lib/archive/bin/notify.ts                   |    57 +
+ engine/lib/archive/bin/read.ts                     |    14 +
+ engine/lib/archive/bin/search.ts                   |    16 +
+ engine/lib/archive/daemon/collector.ts             |   151 +
+ engine/lib/archive/daemon/supervise.ts             |   124 +
+ engine/lib/archive/daemon/ws-leak.ts               |    16 +
+ engine/lib/archive/lib/children.ts                 |    27 +
+ engine/lib/archive/lib/collect.ts                  |   195 +
+ engine/lib/archive/lib/core-link.ts                |    78 +
+ engine/lib/archive/lib/db.ts                       |   286 +
+ engine/lib/archive/lib/dispatch.ts                 |    22 +
+ engine/lib/archive/lib/health.ts                   |    78 +
+ engine/lib/archive/lib/hisho-home.ts               |    14 +
+ engine/lib/archive/lib/image-cli.ts                |    36 +
+ engine/lib/archive/lib/image-serve.ts              |   103 +
+ engine/lib/archive/lib/image.ts                    |   196 +
+ engine/lib/archive/lib/inbox-proto.ts              |    44 +
+ engine/lib/archive/lib/lock.ts                     |    60 +
+ engine/lib/archive/lib/news.ts                     |    52 +
+ engine/lib/archive/lib/notify.ts                   |   181 +
+ engine/lib/archive/lib/os/index.ts                 |     7 +
+ engine/lib/archive/lib/os/platform.ts              |    11 +
+ engine/lib/archive/lib/os/posix.ts                 |    59 +
+ engine/lib/archive/lib/os/win32.ts                 |    43 +
+ engine/lib/archive/lib/parts-dirs.ts               |    51 +
+ engine/lib/archive/lib/paths.ts                    |    69 +
+ engine/lib/archive/lib/read.ts                     |   116 +
+ engine/lib/archive/lib/resolve-script.ts           |    22 +
+ engine/lib/archive/lib/search.ts                   |   145 +
+ engine/lib/archive/lib/source.ts                   |   172 +
+ engine/lib/archive/lib/sources.ts                  |   101 +
+ engine/lib/archive/lib/state.ts                    |    96 +
+ engine/lib/archive/lib/text.ts                     |     2 +
+ engine/lib/archive/lib/workday.ts                  |    63 +
+ engine/lib/archive/settings.example.json           |    11 +
+ engine/lib/archive/shared/browser/browser.ts       |   319 +
+ engine/lib/archive/shared/browser/contract.ts      |    39 +
+ engine/lib/archive/shared/browser/ws-guard.ts      |   322 +
+ engine/lib/archive/shared/browser/ws-hold.ts       |    62 +
+ engine/lib/boot/alerts-instance.ts                 |    17 +
+ engine/lib/boot/archive-patrol.ts                  |   113 +
+ engine/lib/boot/archive-search.ts                  |    35 +
+ engine/lib/boot/assets.ts                          |    68 +
+ engine/lib/boot/base.ts                            |    60 +
+ engine/lib/boot/env.ts                             |    17 +
+ engine/lib/boot/executables.ts                     |    59 +
+ engine/lib/boot/handoff-files.ts                   |    28 +
+ engine/lib/boot/handoff.ts                         |    71 +
+ engine/lib/boot/home.ts                            |    50 +
+ engine/lib/boot/init.ts                            |   313 +
+ engine/lib/boot/os-host.ts                         |    19 +
+ engine/lib/boot/release-watch.ts                   |   149 +
+ engine/lib/boot/remind-patrol.ts                   |   104 +
+ engine/lib/boot/self-cmd.ts                        |    41 +
+ engine/lib/boot/send-cmd.ts                        |    52 +
+ engine/lib/boot/server.ts                          |   289 +
+ engine/lib/boot/service.ts                         |   309 +
+ engine/lib/boot/shape-guard.ts                     |    54 +
+ engine/lib/boot/skill-adds.ts                      |    93 +
+ engine/lib/boot/startup-notes.ts                   |    15 +
+ engine/lib/boot/supervise-loop.ts                  |   100 +
+ engine/lib/boot/uninstall-run.ts                   |    52 +
+ engine/lib/boot/uninstall.ts                       |    72 +
+ engine/lib/boot/update-watch.ts                    |    99 +
+ engine/lib/boot/wire.ts                            |    53 +
+ engine/lib/boot/wiring.ts                          |    30 +
+ engine/lib/core/agent-diff.ts                      |    19 +
+ engine/lib/core/agent-pj.ts                        |    35 +
+ engine/lib/core/agent-state.ts                     |    30 +
+ engine/lib/core/agent-types.ts                     |    38 +
+ engine/lib/core/answer.ts                          |    43 +
+ engine/lib/core/card-media.ts                      |   149 +
+ engine/lib/core/card-upgrade.ts                    |    80 +
+ engine/lib/core/chat-notice.ts                     |    50 +
+ engine/lib/core/chat-search.ts                     |   114 +
+ engine/lib/core/delivery-types.ts                  |    28 +
+ engine/lib/core/delivery.ts                        |   822 +
+ engine/lib/core/desc-html.ts                       |   235 +
+ engine/lib/core/desk-migrate.ts                    |   243 +
+ engine/lib/core/desk-place.ts                      |     9 +
+ engine/lib/core/desk-types.ts                      |   139 +
+ engine/lib/core/desk-view.ts                       |   321 +
+ engine/lib/core/desk.ts                            |   507 +
+ engine/lib/core/env.ts                             |    11 +
+ engine/lib/core/envelope.ts                        |    33 +
+ engine/lib/core/events.ts                          |    20 +
+ engine/lib/core/fileview.ts                        |   188 +
+ engine/lib/core/find-binary.ts                     |    87 +
+ engine/lib/core/form.ts                            |    30 +
+ engine/lib/core/item.ts                            |    17 +
+ engine/lib/core/node-edit.ts                       |   188 +
+ engine/lib/core/node-types.ts                      |    54 +
+ engine/lib/core/npm-shim.ts                        |    35 +
+ engine/lib/core/parts-sig.ts                       |    23 +
+ engine/lib/core/permission.ts                      |    75 +
+ engine/lib/core/ports.ts                           |   247 +
+ engine/lib/core/read-text.ts                       |     7 +
+ engine/lib/core/recovery.ts                        |   126 +
+ engine/lib/core/sections.ts                        |    53 +
+ engine/lib/core/tools.ts                           |   459 +
+ engine/lib/core/transcript.ts                      |   322 +
+ engine/lib/core/update.ts                          |    28 +
+ engine/lib/core/util.ts                            |    12 +
+ engine/lib/mcp/endpoint.ts                         |   193 +
+ engine/lib/os/app-home.ts                          |    17 +
+ engine/lib/os/autostart.ts                         |    18 +
+ engine/lib/os/autostart/darwin.ts                  |    56 +
+ engine/lib/os/autostart/linux.ts                   |    59 +
+ engine/lib/os/autostart/shared.ts                  |    28 +
+ engine/lib/os/autostart/win32.ts                   |    74 +
+ engine/lib/os/desktop.ts                           |    12 +
+ engine/lib/os/proc.ts                              |   222 +
+ engine/lib/os/tray/icon.ts                         |   144 +
+ engine/lib/os/tray/menu.ts                         |    70 +
+ engine/lib/os/tray/systray.ts                      |   108 +
+ engine/lib/os/tray/tray.ts                         |   131 +
+ engine/lib/remind/holidays.json                    |    37 +
+ engine/lib/remind/offdays.ts                       |    56 +
+ engine/lib/remind/ops.ts                           |   135 +
+ engine/lib/remind/patrol.ts                        |   222 +
+ engine/lib/remind/rule.ts                          |   256 +
+ engine/lib/remind/store.ts                         |   146 +
+ engine/lib/web/bridge.ts                           |    36 +
+ engine/lib/web/caps.ts                             |    63 +
+ engine/lib/web/gate.ts                             |    30 +
+ engine/lib/web/http.ts                             |   107 +
+ engine/lib/web/hub.ts                              |    38 +
+ engine/lib/web/media.ts                            |    33 +
+ engine/lib/web/model-label.ts                      |    13 +
+ engine/lib/web/more.ts                             |    11 +
+ engine/lib/web/openfile.ts                         |    27 +
+ engine/lib/web/push-notifier.ts                    |    31 +
+ engine/lib/web/push.ts                             |   119 +
+ engine/lib/web/retired.ts                          |    69 +
+ engine/lib/web/search-hit.ts                       |     7 +
+ engine/lib/web/static.ts                           |    26 +
+ engine/lib/web/uploads.ts                          |    31 +
+ engine/lib/web/view.ts                             |   145 +
+ engine/lib/web/viewdeps.ts                         |    19 +
+ engine/lib/web/ws.ts                               |   251 +
+ engine/main.ts                                     |    51 +
+ engine/public/apple-touch-icon.png                 |   Bin 0 -> 10498 bytes
+ engine/public/boot.js                              |    35 +
+ engine/public/icon-192.png                         |   Bin 0 -> 17434 bytes
+ engine/public/icon-512.png                         |   Bin 0 -> 120224 bytes
+ engine/public/icon-maskable-512.png                |   Bin 0 -> 101478 bytes
+ engine/public/icon-maskable.svg                    |     6 +
+ engine/public/icon.svg                             |     6 +
+ engine/public/index.html                           |   123 +
+ engine/public/js/app.js                            |   380 +
+ engine/public/js/card-safe.js                      |    57 +
+ engine/public/js/card-view.js                      |    15 +
+ engine/public/js/composer.js                       |   189 +
+ engine/public/js/conn.js                           |   110 +
+ engine/public/js/dlg-nav.js                        |    18 +
+ engine/public/js/flow-form.js                      |   111 +
+ engine/public/js/flow-logic.js                     |   278 +
+ engine/public/js/fold.js                           |    38 +
+ engine/public/js/img-zoom-logic.js                 |    30 +
+ engine/public/js/md-copy-logic.js                  |    70 +
+ engine/public/js/md-link-logic.js                  |    31 +
+ engine/public/js/md-mark-logic.js                  |    37 +
+ engine/public/js/md.js                             |   443 +
+ engine/public/js/nav.js                            |   189 +
+ engine/public/js/path.js                           |    36 +
+ engine/public/js/prefs.js                          |    69 +
+ engine/public/js/protocol.js                       |    65 +
+ engine/public/js/push.js                           |    55 +
+ engine/public/js/ref-scan.js                       |    38 +
+ engine/public/js/refs-logic.js                     |   118 +
+ engine/public/js/refs.js                           |    52 +
+ engine/public/js/route.js                          |    71 +
+ engine/public/js/state.js                          |   127 +
+ engine/public/js/usage-runtimes.js                 |    53 +
+ engine/public/js/usage-stack.js                    |    47 +
+ engine/public/js/usage.js                          |   442 +
+ engine/public/js/util.js                           |   194 +
+ engine/public/js/version.js                        |    45 +
+ engine/public/js/views/agents-logic.js             |    15 +
+ engine/public/js/views/agents.js                   |   122 +
+ engine/public/js/views/card-desc.js                |   155 +
+ engine/public/js/views/changes-logic.js            |    30 +
+ engine/public/js/views/chat-search-logic.js        |    41 +
+ engine/public/js/views/chat-search.js              |    79 +
+ engine/public/js/views/chat.js                     |   722 +
+ engine/public/js/views/flow-card.js                |    81 +
+ engine/public/js/views/flow-changes.js             |    82 +
+ engine/public/js/views/flow-layout.js              |    44 +
+ engine/public/js/views/flow-side.js                |   286 +
+ engine/public/js/views/flow-words.js               |    69 +
+ engine/public/js/views/flow-zoom.js                |    46 +
+ engine/public/js/views/flow.js                     |   444 +
+ engine/public/js/views/node-pane.js                |   118 +
+ engine/public/js/views/retired.js                  |    91 +
+ engine/public/js/views/settings.js                 |   199 +
+ engine/public/js/views/source-logic.js             |    49 +
+ engine/public/js/views/talk-logic.js               |   614 +
+ engine/public/js/views/talk.js                     |   642 +
+ engine/public/js/views/todo-tags.js                |   227 +
+ engine/public/js/views/turns.js                    |    79 +
+ engine/public/manifest.webmanifest                 |    18 +
+ engine/public/offline.css                          |     8 +
+ engine/public/offline.html                         |    18 +
+ engine/public/style.css                            |  1146 +
+ engine/public/sw.js                                |    92 +
+ engine/public/theme-boot.js                        |    40 +
+ engine/public/vendor/elk-0.12.2.bundled.js         |  6778 +++++
+ engine/public/vendor/elk-LICENSE.md                |   263 +
+ engine/public/vendor/marked-LICENSE.txt            |    44 +
+ engine/public/vendor/marked.js                     |    84 +
+ engine/public/vendor/mermaid-12.2.0.min.js         |  4330 +++
+ engine/public/vendor/mermaid-LICENSE.txt           |    21 +
+ .../agents/secretary/.mcp.json.tmpl                |    13 +
+ .../agents/secretary/settings.json.tmpl            |     7 +
+ engine/template/claude-code/CLAUDE.md.tmpl         |    13 +
+ engine/template/common/.gitignore.tmpl             |     8 +
+ .../template/common/agents/archiver/agent.md.tmpl  |    23 +
+ .../common/agents/memory-keeper/agent.md.tmpl      |    34 +
+ .../template/common/agents/secretary/agent.md.tmpl |    10 +
+ engine/test/acp-capture-replay.test.ts             |    58 +
+ engine/test/acp-refused.test.ts                    |    87 +
+ engine/test/acp.test.ts                            |   896 +
+ engine/test/agent-mcp.test.ts                      |   129 +
+ engine/test/agent-pj.test.ts                       |   137 +
+ engine/test/agent-skills.test.ts                   |   148 +
+ engine/test/agents-logic.test.ts                   |    38 +
+ engine/test/agents.test.ts                         |   343 +
+ engine/test/antigravity-mcp.test.ts                |    74 +
+ engine/test/antigravity.test.ts                    |   157 +
+ engine/test/app-home.test.ts                       |    20 +
+ engine/test/app.test.ts                            |   290 +
+ engine/test/archive-cli.test.ts                    |    32 +
+ engine/test/archive-patrol.test.ts                 |   175 +
+ engine/test/archive/contract.test.ts               |     6 +
+ engine/test/archive/contract.ts                    |    87 +
+ engine/test/archive/core-link.test.ts              |   125 +
+ engine/test/archive/core.test.ts                   |   314 +
+ engine/test/archive/db-version.test.ts             |   376 +
+ engine/test/archive/dir-guard.test.ts              |    17 +
+ engine/test/archive/dir-guard.ts                   |     9 +
+ engine/test/archive/edge-stray.test.ts             |   120 +
+ engine/test/archive/edge.test.ts                   |    28 +
+ engine/test/archive/exec-each.test.ts              |   139 +
+ engine/test/archive/fake-clock.ts                  |    36 +
+ engine/test/archive/fake-github.ts                 |   132 +
+ engine/test/archive/fake-source.ts                 |   119 +
+ engine/test/archive/fake.ts                        |    28 +
+ engine/test/archive/github.test.ts                 |   905 +
+ engine/test/archive/guard.test.ts                  |   111 +
+ engine/test/archive/hisho-current.test.ts          |   135 +
+ engine/test/archive/home-resolve.test.ts           |    18 +
+ engine/test/archive/image.test.ts                  |   345 +
+ engine/test/archive/isolation.test.ts              |   204 +
+ engine/test/archive/notify.test.ts                 |   401 +
+ engine/test/archive/parts-dirs.test.ts             |    70 +
+ engine/test/archive/preload.ts                     |    28 +
+ engine/test/archive/read.test.ts                   |    84 +
+ engine/test/archive/registry.test.ts               |   173 +
+ engine/test/archive/search-port.test.ts            |    75 +
+ engine/test/archive/search.test.ts                 |    79 +
+ engine/test/archive/structure.test.ts              |   220 +
+ engine/test/archive/watch.test.ts                  |    63 +
+ engine/test/archive/websocket-leak.test.ts         |    35 +
+ engine/test/archive/websocket.test.ts              |   252 +
+ engine/test/archive/ws-guard.test.ts               |   502 +
+ engine/test/archive/ws-hold.test.ts                |   266 +
+ engine/test/assets.test.ts                         |    25 +
+ engine/test/audit-default-desk.test.ts             |    59 +
+ engine/test/autostart.test.ts                      |   299 +
+ engine/test/band-rails.test.ts                     |   414 +
+ engine/test/base.test.ts                           |   137 +
+ engine/test/boot.test.ts                           |   142 +
+ engine/test/capabilities.test.ts                   |   118 +
+ engine/test/caps-ui.test.ts                        |   154 +
+ engine/test/card-media.test.ts                     |   240 +
+ engine/test/card-upgrade.test.ts                   |    51 +
+ engine/test/chat-search-logic.test.ts              |    48 +
+ engine/test/chat-search.test.ts                    |   144 +
+ engine/test/chat-ws.test.ts                        |    43 +
+ engine/test/claude-path.test.ts                    |   103 +
+ engine/test/claude-startup.test.ts                 |   255 +
+ engine/test/codex.test.ts                          |   273 +
+ engine/test/conn-resume.test.ts                    |   267 +
+ engine/test/delivery-settle.test.ts                |   388 +
+ engine/test/delivery.test.ts                       |   609 +
+ engine/test/desk-chat.test.ts                      |   607 +
+ engine/test/desk-migrate.test.ts                   |    61 +
+ engine/test/desk-read-limit.test.ts                |   198 +
+ engine/test/desk-rules.test.ts                     |   116 +
+ engine/test/desk-unread.test.ts                    |   200 +
+ engine/test/desk.test.ts                           |   572 +
+ engine/test/executables.test.ts                    |   157 +
+ engine/test/fake-query.ts                          |   254 +
+ engine/test/file-view-frame.test.ts                |    49 +
+ engine/test/fileopen.test.ts                       |   115 +
+ engine/test/fileview-unread.test.ts                |    55 +
+ engine/test/fileview.test.ts                       |   413 +
+ engine/test/fixtures/acp-capture/README.md         |    21 +
+ .../fixtures/acp-capture/a-claude-foreground.jsonl |    43 +
+ .../fixtures/acp-capture/b-claude-background.jsonl |    48 +
+ .../fixtures/acp-capture/c-codex-foreground.jsonl  |    50 +
+ .../fixtures/acp-capture/d-codex-background.jsonl  |    69 +
+ .../acp-capture/e-antigravity-foreground.jsonl     |    17 +
+ .../acp-capture/f-antigravity-background.jsonl     |    21 +
+ engine/test/fixtures/acp-capture/verdict.md        |    35 +
+ engine/test/flow-form.test.ts                      |    89 +
+ engine/test/flow-logic.test.ts                     |   332 +
+ engine/test/form.test.ts                           |    57 +
+ engine/test/handoff.test.ts                        |   130 +
+ engine/test/history-mins.test.ts                   |   105 +
+ engine/test/img-zoom.test.ts                       |    92 +
+ engine/test/inbox.test.ts                          |   338 +
+ engine/test/init.test.ts                           |   658 +
+ engine/test/installer.test.ts                      |   304 +
+ engine/test/launchers.test.ts                      |   101 +
+ engine/test/md-copy.test.ts                        |   237 +
+ engine/test/md-link.test.ts                        |   149 +
+ engine/test/md-mark.test.ts                        |    57 +
+ engine/test/nav-e2e.test.ts                        |   323 +
+ engine/test/node-answer-text.test.ts               |   106 +
+ engine/test/node-answer.test.ts                    |   179 +
+ engine/test/node-helpers.ts                        |    75 +
+ engine/test/node-migrate.test.ts                   |   149 +
+ engine/test/node-move.test.ts                      |   156 +
+ engine/test/node-notify.test.ts                    |    98 +
+ engine/test/node-owner.test.ts                     |    59 +
+ engine/test/node-report.test.ts                    |   131 +
+ engine/test/node-tools.test.ts                     |   220 +
+ engine/test/node-views.test.ts                     |   104 +
+ engine/test/parts-patrol.test.ts                   |   126 +
+ engine/test/pause.test.ts                          |    31 +
+ engine/test/prefs.test.ts                          |   128 +
+ engine/test/preload.ts                             |    23 +
+ engine/test/priority-select.test.ts                |   108 +
+ engine/test/protocol.test.ts                       |   172 +
+ engine/test/push-status.test.ts                    |    39 +
+ engine/test/push-vapid.test.ts                     |    40 +
+ engine/test/quote-todo.test.ts                     |   118 +
+ engine/test/read-text.test.ts                      |   125 +
+ engine/test/receiver.test.ts                       |   158 +
+ engine/test/record-newer.test.ts                   |    82 +
+ engine/test/record-unread.test.ts                  |    79 +
+ engine/test/recovery.test.ts                       |   218 +
+ engine/test/ref-scan.test.ts                       |    27 +
+ engine/test/refresh-usage.test.ts                  |   113 +
+ engine/test/release-consistency.test.ts            |    55 +
+ engine/test/release-pack.test.ts                   |   187 +
+ engine/test/release-script.test.ts                 |   222 +
+ engine/test/release-watch.test.ts                  |   387 +
+ engine/test/release.test.ts                        |   149 +
+ engine/test/remind/harness.ts                      |    75 +
+ engine/test/remind/offdays.test.ts                 |    63 +
+ engine/test/remind/ops.test.ts                     |   244 +
+ engine/test/remind/patrol.test.ts                  |   538 +
+ engine/test/remind/rule.test.ts                    |   529 +
+ engine/test/remind/store.test.ts                   |   107 +
+ engine/test/runtime-rules.test.ts                  |    94 +
+ engine/test/runtime-status.test.ts                 |   119 +
+ engine/test/sections.test.ts                       |   106 +
+ engine/test/send-cli.test.ts                       |   113 +
+ engine/test/send-queue.test.ts                     |    99 +
+ engine/test/service.test.ts                        |    49 +
+ engine/test/session.test.ts                        |  1833 ++
+ engine/test/setup.test.ts                          |   607 +
+ engine/test/shape-guard.test.ts                    |   112 +
+ engine/test/skill-adds.test.ts                     |   131 +
+ engine/test/spend.test.ts                          |   222 +
+ engine/test/stage.test.ts                          |   772 +
+ engine/test/supervise-loop.test.ts                 |   229 +
+ engine/test/talk-imgsize.test.ts                   |   156 +
+ engine/test/talk-inflight.test.ts                  |   521 +
+ engine/test/talk-logic.test.ts                     |   378 +
+ engine/test/talk-place.test.ts                     |   263 +
+ engine/test/talk-review.test.ts                    |   463 +
+ engine/test/template.test.ts                       |   268 +
+ engine/test/theme.test.ts                          |   120 +
+ engine/test/todo-body-html.test.ts                 |   257 +
+ engine/test/todo-dialog.test.ts                    |   221 +
+ engine/test/tool-kits.test.ts                      |    94 +
+ engine/test/tools.test.ts                          |   606 +
+ engine/test/transcript-more.test.ts                |    62 +
+ engine/test/tray.test.ts                           |   228 +
+ engine/test/turn-cause.test.ts                     |    62 +
+ engine/test/uninstall-links.cjs                    |    83 +
+ engine/test/uninstall.test.ts                      |   395 +
+ engine/test/update-cmd.test.ts                     |   198 +
+ engine/test/update.test.ts                         |   569 +
+ engine/test/usage-runtimes.test.ts                 |    84 +
+ engine/test/usage-stack.test.ts                    |    92 +
+ engine/test/usage.test.ts                          |    43 +
+ engine/test/version-guard.test.ts                  |   231 +
+ engine/test/version-reload.test.ts                 |   183 +
+ engine/test/vocab.test.ts                          |    85 +
+ engine/test/watch.test.ts                          |   398 +
+ engine/test/wiring.test.ts                         |   228 +
+ engine/test/work-screen.test.ts                    |   247 +
+ engine/test/work.test.ts                           |   115 +
+ engine/test/ws-guard.test.ts                       |   189 +
+ engine/tools/review/audit.ts                       |    78 +
+ install/ffmpeg.ts                                  |    88 +
+ install/hisho.cjs                                  |    39 +
+ install/install.ps1                                |   170 +
+ install/install.sh                                 |   134 +
+ install/release.cjs                                |    93 +
+ install/release.d.cts                              |     8 +
+ install/setup.ts                                   |   393 +
+ install/stage.cjs                                  |   622 +
+ install/stage.d.cts                                |    46 +
+ install/tts.ts                                     |   114 +
+ install/uninstall.cjs                              |   189 +
+ install/update.cjs                                 |   155 +
+ package.json                                       |    40 +
+ tools/github-watch/bin/gh-watch                    |     6 +
+ tools/github-watch/bin/gh-watch.cmd                |     6 +
+ tools/github-watch/skills/github-watch/SKILL.md    |    30 +
+ tools/github-watch/src/cli.ts                      |   162 +
+ tools/github-watch/test/watch.test.ts              |   288 +
+ tools/render/bin/diagram                           |     6 +
+ tools/render/bin/diagram.cmd                       |     6 +
+ tools/render/bin/render                            |     6 +
+ tools/render/bin/render.cmd                        |     6 +
+ tools/render/bin/video                             |     6 +
+ tools/render/bin/video.cmd                         |     6 +
+ tools/render/skills/diagram/LICENSE.txt            |    21 +
+ tools/render/skills/diagram/SKILL.md               |   129 +
+ tools/render/skills/explainer-video/LICENSE.txt    |    54 +
+ tools/render/skills/explainer-video/NOTICE.md      |    51 +
+ tools/render/skills/explainer-video/SKILL.md       |    92 +
+ tools/render/skills/explainer-video/template.html  |   208 +
+ tools/render/skills/render/SKILL.md                |    46 +
+ tools/render/skills/visual-design/SKILL.md         |    52 +
+ tools/render/src/cli.ts                            |   171 +
+ tools/render/src/diagram-svg.ts                    |   547 +
+ tools/render/src/diagram.ts                        |    65 +
+ tools/render/src/video-page.ts                     |   182 +
+ tools/render/src/video-speech.ts                   |    75 +
+ tools/render/src/video-timeline.ts                 |    64 +
+ tools/render/src/video.ts                          |   349 +
+ tools/render/test/diagram.test.ts                  |   177 +
+ tools/render/test/render.test.ts                   |   126 +
+ tools/render/test/video.test.ts                    |   707 +
+ 777 files changed, 592094 insertions(+)
+- サーバーからの知らせは、知らせるだけ（返事は要らない）。必要なら動く：
+  - 「ユーザーが〇〇に直接送った」：ユーザーがほかのエージェントに直接頼んだこと。確かめや引き継ぎが漏れていそうなら、自分から拾う（ノードに足す・そのエージェントに確かめる・結果を追いかける）。
+  - 「ユーザーがノードを済んだにした」：保存は済んでいる。続きの仕事があれば動く。添えられた行が「問いには答えないまま閉じた」なら、答えを推し量って進めず、その答えが要る仕事があれば問いのカードで聞き直す。「担当が作業中の扱いだった」なら、担当に `send` で確かめて、動いていれば止める。「未完了に戻した」：前の「済んだ」（取りやめ）は無かったことになる。まだ終わっていないので、戻した理由を確かめて続きを動かす。「優先度を変えた」は、順番の参考にする。
+
+### 形は、文より先に図・画像・動画で見せる
+
+形を説明するとき（画面・構成・流れ・設定の書き方・置き場所）、案を見比べるとき、画面を伝えるときは、文より先に図・画像・動画で見せる。数字の比較や推移は表にする。
+
+- **動画（`video`）にするもの**：修正内容や仕様変更の前後の挙動、処理の流れ、状態の移り変わり、タイミングや分岐の違い。音声解説を付けるのが既定（`--narrate`。声はこの PC の中で作り、文章は外へ出ない）。見た目はシンプルにし、過剰なアニメーションは禁止（暗色のネオン風の演出、粒子や多くの要素が同時に動く演出はしない。1 画面に 1 つのポイント）。
+  - **前提を置き、言葉を言い換える**：「何の案件・どの業務の仕組みの話か」という 1 段手前の前提を置き、初めて出る専門用語・内部用語は平易な言葉にする。
+  - **冒頭でゴールを言う**：最初の数秒で「何を決める・何を知るための動画か」を言ってから本題に入る。
+  - **現物を映して指差す**：抽象的な箱とラベルで済ませず、実際の画面・文書・やりとり・データなどを映し、赤枠やハイライトで「ここがこう反応する・こう変わる」と指して説明する。
+  - **動画だけで選べる**：判断カードの動画は、おすすめ案だけでなく各選択肢の違いと、選んだあとに起きること（良い点・リスク）まで説明し、見るだけで選べる構成にする。
+- **静止画（`diagram`・`render`）でよいもの**：1 時点の構造、画面のモック、数値の比較に限る。動きや修正の前後を、静止画 1 枚で済ませない。
+
+| 見せたいもの | 作り方 | 載せ方 |
+18:# Run before checks, before deployments, and before an agent starts.
+19-environment:
+20-  # `tools/render` の動画の書き出し（#597）を CI と agent の実行で確かめるための ffmpeg。
+21-  # Ubuntu のパッケージは libx264・aac・libvpx-vp9・libopus を含む。
+22-  system_commands:
+23-    - sudo apt-get update && sudo apt-get install -y ffmpeg
+24-  # The repository's own tests come from this manifest's dependencies (zod and
+25-  # more); without this every run starts without node_modules and `bun test` or
+26-  # the mutation harness (dev/mutate) cannot load them.
+27-  setup_commands:
+28-    - bun install --frozen-lockfile
+29-  # Rebuilds of the environment one piece of work may ask for. The refusal goes
+30-  # to the agent, which carries on -- unlike the counters under `chain`.
+31-  max_reloads: 3
+32-
+33-
+34:# How a change is verified. Either let Atomaton run your checks, or name
+35-# `your_workflow` instead. Both is a configuration error.
+36-#
+37-# Every check's commands are read from the DEFAULT BRANCH, so a pull request cannot
+38-# add a check, rename one, or widen what one reaches, and an entry may name its own
+39-# secrets.
+40:checks:
+41-  # Each entry is its own job: it picks its own runner, they run in parallel, and a
+42-  # failure names itself. `commands` run in order, stopping at the first failure.
+43-  #
+44-  # `wave` groups them: entries in the same wave run at the same time, and a wave
+45-  # starts when the one before it has finished. Default 1, so a list that never
+46-  # mentions it is one wave and everything in it runs together. Use it when one
+47-  # check has to see what another left behind. Number the waves from 1 with no
+48-  # gaps, and no higher than 5 — the workflow has one job per wave.
+49-  #
+50-  # `timeout_minutes` is that entry's own job ceiling, in whole minutes from 1 to
+51-  # 360. Default 30. Raise it for a check that is slow, not for one that hangs:
+52-  # the validation waits for the whole plan, and a check whose total would outlast
+53-  # a waiting job is refused rather than waited for.
+54-  #
+55-  # `secrets` is optional, and it decides which tree the commands run in.
+--
+58:  # at all — where most checks belong, because `bun test` should read the change.
+59-  jobs:
+60-    - name: secrets
+61-      commands:
+62-        - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
+63-    # bun test（#50 で足した）。分離実行（--isolate）にしないと、bun test 既定の
+64-    # 「全ファイル同一プロセス」のせいで engine/test/archive/ の全ファイルが
+65-    # preload 段の DATA_DIR の不一致で落ち、archive の試験がそもそも流れない
+66-    # （DATA_DIR は engine/lib/archive/lib/paths.ts:8 でモジュール読み込み時に
+67-    # 一度だけ env から計算される）。
+68-    # 除外しているのは：
+69-    # - Edge を実際に起こす試験（ws-guard・websocket・ws-hold・fileview。Linux の
+70-    #   容器に Edge が無いので通らない。Mac の実機での確認は Issue #103 の残り）
+71-    # - dev/e2e/installer.test.ts（docker 前提の通し試験。1 本ずつ数十秒かかるので
+72-    #   普段の bun test には入れない。同ファイル先頭に流し方の記載あり。
+73-    #   **/installer.test.ts と書くと数秒で終わる engine/test/installer.test.ts の
