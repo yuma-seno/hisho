@@ -17,7 +17,7 @@ export const FFMPEG_BUILDS: Record<string, FfmpegBuild> = {
   "win32-x64": WIN_X64,
   "win32-arm64": WIN_X64, // arm64 版は無い。Windows on Arm は x64 を動かせる
   "darwin-x64": eugene("darwin-x64", "929b375c1182d956c51f7ac25e0b2b0411fb01f6f407aa15c9758efeb4242106"),
-  // eugeneware の darwin-arm64 は署名が無く Apple Silicon で起動できないので、別の配布元
+  // eugeneware の darwin-arm64 は --enable-nonfree（再配布できない指定）のビルドなので使わない。版を上げるときも、この指定が無いビルドを選ぶ
   "darwin-arm64": {
     version: "9.1",
     url: "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffmpeg.zip",
