@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T03:18:31.749Z",
+  "generatedAt": "2027-01-02T03:25:05.615Z",
   "fullReadAt": "2027-01-02T03:05:13.129Z",
-  "runNumber": "122",
+  "runNumber": "1372",
   "truncated": [],
   "issues": [
     {
@@ -103,11 +103,13 @@
           "title": "問いのカードの指示を「1 枚の説明ページ」として組み直し、見本を差し替える",
           "url": "https://github.com/yuma-seno/hisho/pull/634",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
-          "labels": [],
-          "updatedAt": "2027-01-02T03:16:59Z",
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-02T03:25:00Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -4797,6 +4799,24 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 635,
+      "title": "Take Atomaton v0.46.5 onto this tree",
+      "url": "https://github.com/yuma-seno/hisho/pull/635",
+      "state": "OPEN",
+      "turnState": "open",
+      "draft": false,
+      "checks": "PENDING",
+      "labels": [],
+      "updatedAt": "2027-01-02T03:23:19Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
     {
       "number": 631,
       "title": "Take Atomaton v0.46.4 onto this tree",
