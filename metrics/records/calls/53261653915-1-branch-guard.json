@@ -1,1 +1,0 @@
-{"runId":"53261653915","attempt":"1","workflow":"Atomaton Sub-Issue Closed","job":"branch-guard","at":"2027-01-02T06:42:35.348Z","counts":{"api repos/:repo/issues/:n":1,"api graphql":1,"api repos/:repo/issues/:n/comments":1,"api repos/:repo/git/matching-refs/heads/atomaton/issue-637":1}}
