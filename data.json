@@ -1,11 +1,43 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T06:04:28.822Z",
+  "generatedAt": "2027-01-02T06:05:45.922Z",
   "fullReadAt": "2027-01-02T05:04:03.181Z",
-  "runNumber": "1383",
+  "runNumber": "1380",
   "truncated": [],
   "issues": [
+    {
+      "number": 640,
+      "title": "保存庫の通知（archive: notify）で URL 誤爆・ボットの自動経過コメント・エージェント自身の gh 操作による無駄な即時起動をなくす",
+      "url": "https://github.com/yuma-seno/hisho/issues/640",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T06:01:51Z"
+      },
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-02T06:05:30Z",
+      "prs": []
+    },
     {
       "number": 639,
       "title": "動画生成（video）で edge-tts を標準内蔵し、ffmpeg を OS 別自動取得で Win / Mac / Linux 共通にすぐ動かせるようにする",
@@ -92,38 +124,6 @@
       ]
     },
     {
-      "number": 640,
-      "title": "保存庫の通知（archive: notify）で URL 誤爆・ボットの自動経過コメント・エージェント自身の gh 操作による無駄な即時起動をなくす",
-      "url": "https://github.com/yuma-seno/hisho/issues/640",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-02T06:01:51Z"
-      },
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-02T06:02:42Z",
-      "prs": []
-    },
-    {
       "number": 637,
       "title": "問いのカードで動画説明（explainer-video）と修正内容の具体記述を確実に使うよう secretary.md と動画スキルを改訂する",
       "url": "https://github.com/yuma-seno/hisho/issues/637",
@@ -163,7 +163,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-02T05:58:06Z",
+          "updatedAt": "2027-01-02T06:05:10Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -173,7 +173,7 @@
             "login": "yuma-seno",
             "at": "2027-01-02T05:35:30Z"
           },
-          "agent": "engineer",
+          "agent": "reviewer",
           "issues": [
             637
           ]
