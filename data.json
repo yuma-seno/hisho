@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T06:53:22.500Z",
+  "generatedAt": "2027-01-02T06:53:55.850Z",
   "fullReadAt": "2027-01-02T06:05:52.804Z",
-  "runNumber": "1391",
+  "runNumber": "1392",
   "truncated": [],
   "issues": [
     {
@@ -40,11 +40,13 @@
           "title": "説明動画を、冒頭でゴールを言い・現物を指差し・動画だけで選べるものにする",
           "url": "https://github.com/yuma-seno/hisho/pull/644",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2027-01-02T06:51:10Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-02T06:53:50Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -100,7 +102,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-02T06:52:33Z",
+          "updatedAt": "2027-01-02T06:53:30Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -5046,9 +5048,9 @@
       "state": "OPEN",
       "turnState": "open",
       "draft": false,
-      "checks": "SUCCESS",
+      "checks": "PENDING",
       "labels": [],
-      "updatedAt": "2027-01-02T06:53:01Z",
+      "updatedAt": "2027-01-02T06:53:39Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
