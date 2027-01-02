@@ -5664,7 +5664,10 @@
       "parentReadAt": "2027-01-02T07:04:07.139Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T07:13:29Z"
+      },
       "number": 642,
       "title": "説明動画を、冒頭でゴールを言い・現物を指差し・動画だけで選べるものにする",
       "labels": [
