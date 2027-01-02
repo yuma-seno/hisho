@@ -72,7 +72,7 @@ tools: [github-watch, render]
 | 道具 | コマンド | 働き |
 |---|---|---|
 | `github-watch` | `gh-watch` | コメント・承認・マージを裏で待ち、変化をエージェントに返す（`gh` が要る） |
-| `render` | `render`・`diagram`・`video` | `render`：この PC の HTML（画面の見本・カード・比較表）を指定幅で撮って PNG にする。`diagram`：JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にする。`video`：HTML の Canvas の絵を説明動画（mp4・webm）にする（ffmpeg が要る。声は任意で edge-tts。文章が Microsoft へ送られる） |
+| `render` | `render`・`diagram`・`video` | `render`：この PC の HTML（画面の見本・カード・比較表）を指定幅で撮って PNG にする。`diagram`：JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にする。`video`：HTML の Canvas の絵を説明動画（mp4・webm）にする（ffmpeg が要る。音声解説は edge-tts で、秘密情報・社外秘を含まなければ付けるのが既定。文章が Microsoft へ送られる） |
 
 - 書かなければ、既定の `github-watch`・`render` が使えます。`tools: []` なら道具なしです。
 - 知らない名前は定義の誤りです（読めない定義として知らせ、前の定義のまま動かします）。エンジンに組み込まれて無くなった `clock`・`chat-archive` は、古い定義に書いてあっても黙って外れます。
