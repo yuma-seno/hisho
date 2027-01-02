@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T03:25:05.615Z",
+  "generatedAt": "2027-01-02T03:28:19.980Z",
   "fullReadAt": "2027-01-02T03:05:13.129Z",
   "runNumber": "1372",
   "truncated": [],
@@ -96,26 +96,25 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T03:17:03Z",
+      "updatedAt": "2027-01-02T03:27:10Z",
       "prs": [
         {
           "number": 634,
           "title": "問いのカードの指示を「1 枚の説明ページ」として組み直し、見本を差し替える",
           "url": "https://github.com/yuma-seno/hisho/pull/634",
-          "state": "OPEN",
-          "turnState": "running",
+          "state": "MERGED",
+          "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-02T03:25:00Z",
+          "labels": [],
+          "updatedAt": "2027-01-02T03:28:13Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "reviewer",
           "issues": [
             632
           ]
