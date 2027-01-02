@@ -20149,6 +20149,8 @@ diff --git a/.github/atomaton-runtime/tools/mcp/shell.ts b/.github/atomaton-runt
 [diff not shown: GitHub sent no patch for this file, which it does for a binary and for a diff too large to render]
 diff --git a/.github/atomaton-runtime/tools/mcp/web.ts b/.github/atomaton-runtime/tools/mcp/web.ts
 [diff not shown: GitHub sent no patch for this file, which it does for a binary and for a diff too large to render]
+diff --git a/.github/atomaton/skills/delivery/pipeline-setup/SKILL.md b/.github/atomaton/skills/delivery/pipeline-setup/SKILL.md
+[diff not shown: GitHub sent no patch for this file, which it does for a binary and for a diff too large to render]
 diff --git a/.github/workflows/atomaton-check.yml b/.github/workflows/atomaton-check.yml
 [diff not shown: GitHub sent no patch for this file, which it does for a binary and for a diff too large to render]
 diff --git a/.github/workflows/atomaton-runner.yml b/.github/workflows/atomaton-runner.yml
