@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T07:06:48.975Z",
+  "generatedAt": "2027-01-02T07:09:40.474Z",
   "fullReadAt": "2027-01-02T07:04:07.139Z",
   "runNumber": "1394",
   "truncated": [],
@@ -33,20 +33,20 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T06:46:04Z",
+      "updatedAt": "2027-01-02T07:08:20Z",
       "prs": [
         {
           "number": 644,
           "title": "説明動画を、冒頭でゴールを言い・現物を指差し・動画だけで選べるものにする",
           "url": "https://github.com/yuma-seno/hisho/pull/644",
-          "state": "OPEN",
-          "turnState": "running",
+          "state": "MERGED",
+          "turnState": "done",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-02T07:02:15Z",
+          "updatedAt": "2027-01-02T07:08:15Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -102,14 +102,14 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-02T07:06:26Z",
+          "updatedAt": "2027-01-02T07:08:39Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "engineer",
+          "agent": "reviewer",
           "issues": [
             639
           ]
