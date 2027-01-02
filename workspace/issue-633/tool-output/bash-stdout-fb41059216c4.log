@@ -1,0 +1,185 @@
+// 仕事の画面の「履歴」：右から開くパネルに、机の変化の記録を新しい順に出す。snapshot には入らないので、開いたとき changesOpen で取る。
+// 行を押すと、そのノードの詳細を下の画面に出す（ノードで絞った一覧は #/changes/<ID>）
+import { on, send } from "../conn.js";
+import { backdropCloses } from "../dlg-nav.js";
+import { mdDiv } from "../md.js";
+import { linkRefs } from "../refs.js";
+import { dayKey, dayLabel, div, h, hhmm, iconBtn } from "../util.js";
+import { actionLabel, diffRows, groupByDay, mergeHead } from "./changes-logic.js";
+
+let node = null; // 絞り込んでいるノード
+let items = null; // null は届く前
+let hasMore = false;
+let redraw = () => {};
+const opened = new Set(); // 詳しい中身（detail）を開いている行
+
+const ask = (before) => send({ type: "changesOpen", ...(node && { node }), ...(before && { before }) });
+
+on("changes", (m) => {
+  if ((m.node ?? null) !== node) return;
+  if (!m.before) ({ items, hasMore } = mergeHead(items, hasMore, m));
+  else if (items?.at(-1)?.id === m.before) ((items = [...items, ...m.items]), (hasMore = m.hasMore));
+  redraw();
+});
+
+// 履歴を開いた・絞り込みが変わった
+export function openChanges(filter, again) {
+  redraw = again;
+  if (node !== filter) ((node = filter), (items = null));
+  ask();
+}
+// 机が変わった
+export const reloadChanges = () => ask();
+
+function row(c, pick) {
+  // 中のリンクと「詳しく」の押下は、行の押下にしない
+  const open = (e) => !e.target.closest("a[href], details") && pick(c.todo);
+  const why = [
+    c.summary ? linkRefs(h("span", { text: c.summary })) : null,
+    c.detail
+      ? h("details", { open: opened.has(c.id), ontoggle: (e) => (e.target.open ? opened.add(c.id) : opened.delete(c.id)) }, h("summary", { text: "詳しく" }), linkRefs(mdDiv(c.detail)))
+      : null,
+  ].filter(Boolean);
+  return h(
+    "div",
+    { class: "hist-ev", role: "button", tabindex: "0", onclick: open, onkeydown: (e) => e.key === "Enter" && e.target === e.currentTarget && pick(c.todo) },
+    h("span", { class: `hist-act a-${c.action}`, text: actionLabel(c.action) }),
+    h(
+      "div",
+      { class: "hist-main" },
+      h("div", { class: "hist-t", text: c.title }),
+      ...diffRows(c.diff).map((d) => h("div", { class: "hist-diff" }, h("i", { text: d.label }), h("s", { text: d.before }), "→", h("b", { text: d.after }))),
+      why.length ? h("div", { class: "hist-why" }, ...why) : null,
+    ),
+    h("div", { class: "hist-when" }, h("time", { text: hhmm(c.ts) }), h("span", { text: c.by === "user" ? "あなた" : "秘書" })),
+  );
+}
+
+// パネル。閉じる操作（×・Esc・外側の押下）は onClose で知らせる（URL を戻すのは呼ぶ側）
+export function historyPanel(onClose) {
+  const body = div("hist-body");
+  const el = h("dialog", { class: "hist", "aria-label": "履歴", onclose: onClose }, h("div", { class: "hist-head" }, h("h2", { text: "履歴" }), iconBtn("close", "閉じる", () => el.close())), body);
+  backdropCloses(el);
+  return { el, body };
+}
+
+export function renderChanges(box, { title, pick, clear }) {
+  const sig = JSON.stringify([node, items, hasMore, title]);
+  if (box._html === sig) return;
+  box._html = sig;
+  const top = box.scrollTop;
+  const bar = node ? h("div", { class: "filter-bar" }, h("span", { class: "filter-name", text: `${node} ${title ?? items?.[0]?.title ?? ""}` }), iconBtn("close", "絞り込みを外す", clear)) : null;
+  const days = [...groupByDay((items ?? []).map((c) => ({ ...c, day: dayKey(c.ts) })))];
+  box.replaceChildren(
+    ...[
+      bar,
+      items === null ? div("fl-q-sub", "読み込み中…") : items.length ? null : div("fl-q-sub", "変化はまだありません。"),
+      ...days.flatMap(([day, rows]) => [h("h3", { class: "hist-day", text: dayLabel(day) }), ...rows.map((c) => row(c, pick))]),
+      hasMore ? h("button", { type: "button", class: "btn sm fl-more", text: "さらに読む", onclick: () => ask(items.at(-1).id) }) : null,
+    ].filter(Boolean),
+  );
+  box.scrollTop = top;
+}
+// 仕事の画面のスマホ幅では、ノードの詳細が下から開くシートになって図と一覧を覆う。詳細を「いつ開くか」をここで決める
+
+// 詳細の欄に出すノード。sheetShut は、選んだまま（図の強調は残して）シートだけを閉じておく印
+export const panelId = (selected, sheetShut, narrow) => (narrow && sheetShut ? null : selected);
+
+// 「あなたの番」で出すノード。スマホ幅で先頭を自動で選ぶと、開いたとたんに一覧が隠れる
+export const firstPick = (selected, listClosed, narrow, first) => (selected || listClosed || narrow ? selected : first);
+
+// 行き先が変わったあとの sheetShut。from は前のタブ（画面を開いた直後は null）。
+// ノードを指した行き先は開き、タブの切り替えだけなら切り替えた先を隠さない
+export function shutOnRoute(sheetShut, from, tab, focus) {
+  if (focus) return false;
+  return from && from !== tab ? true : sheetShut;
+}
+const seenPing = () => document.visibilityState === "visible" && S.connected && send({ type: "seen" });
+document.addEventListener("visibilitychange", seenPing);
+on("@open", seenPing);
+setInterval(seenPing, 60_000);
+
+function updateTitleCount() {
+  const n = S.agents.reduce((k, a) => k + (a.pending ?? 0), 0); // 許可の確認の数（チャットの未読は、見出しに数えない）
+  const base = document.title.replace(/^\(\d+\) /, "");
+  document.title = n ? `(${n}) ${base}` : base;
+}
+
+function renderConn() {
+  $("conn").classList.toggle("ok", S.connected);
+  $("connText").textContent = S.connected ? (S.saveError ? `つながっている · ${S.saveError}` : "つながっている") : "つなぎ直しています…";
+  $("offline").hidden = S.connected;
+}
+
+onState((what) => {
+  if (what === "conn") renderConn();
+  if (what?.sessions) {
+    renderConn();
+  }
+  renderTabs();
+  active?.refresh?.(what, shown, ui);
+});
+
+// 通知を押したとき、開いている画面をその行き先へ移す（Service Worker から届く）
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (e.data?.type === "open" && typeof e.data.url === "string") go(new URL(e.data.url, location.href).hash || "#/flow");
+  });
+}
+
+on("toast", (m) => toast(m.text));
+on("@open", () => syncPush().catch(() => {}));
+
+// 相対時刻（「5分前」など）を古くしない
+setInterval(() => (renderTabs(), active?.refresh?.("tick", shown, ui)), 60_000);
+
+// Esc：出ているメニューを閉じる（画像・図の拡大や検索は native の dialog が自分で閉じる。開いていれば、そちらが先）
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || e.isComposing || e.keyCode === 229) return; // 変換中の Esc（変換をやめる）では閉じない
+  if (!document.querySelector("dialog[open]")) for (const m of document.querySelectorAll(".menu:not([hidden])")) m.hidden = true;
+});
+// ⌘+, （Ctrl+,）で設定の画面を開く。入力欄に字を打っている間は効かせない
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "," || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.isComposing) return;
+  if (e.target?.closest?.("input, textarea, select")) return;
+  e.preventDefault();
+  if (location.hash !== "#/settings") go("#/settings");
+});
+// native の dialog（会話の検索・チャットの検索・日時・使用量・ファイル）も、外側（背景）の押下で閉じる
+for (const d of document.querySelectorAll("dialog")) backdropCloses(d);
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".menu-wrap")) for (const m of document.querySelectorAll(".menu:not([hidden])")) m.hidden = true;
+});
+
+renderConn();
+render();
+connect();
+resumeEvents(document, window, revive); // 裏から戻ったとき、つなぎが死んでいればすぐつなぎ直す（conn.js）
+window.__appReady = true; // 起きた（boot.js の見張りに知らせる。自動の読み込み直しの数も消す）
+try {
+  sessionStorage.removeItem("ws.bootRetry");
+} catch {}
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      lang: "ja",
+    }),
+  );
+});
+
+// 通知を押したら、開いている画面をその会話へ移す（なければ開く）
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "/", self.location.origin).href;
+  e.waitUntil(
+    (async () => {
+      const list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const c of list) {
+        if (new URL(c.url).origin !== self.location.origin) continue;
+        c.postMessage({ type: "open", url });
+        return c.focus();
+      }
+      return self.clients.openWindow(url);
+    })(),
+  );
+});

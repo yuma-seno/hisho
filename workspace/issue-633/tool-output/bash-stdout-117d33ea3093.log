@@ -1,0 +1,212 @@
+./boot.js
+./index.html
+./js/app.js
+./js/card-safe.js
+./js/card-view.js
+./js/composer.js
+./js/conn.js
+./js/dlg-nav.js
+./js/flow-form.js
+./js/flow-logic.js
+./js/fold.js
+./js/img-zoom-logic.js
+./js/md-copy-logic.js
+./js/md-link-logic.js
+./js/md-mark-logic.js
+./js/md.js
+./js/path.js
+./js/prefs.js
+./js/protocol.js
+./js/push.js
+./js/ref-scan.js
+./js/refs-logic.js
+./js/refs.js
+./js/route.js
+./js/state.js
+./js/usage-runtimes.js
+./js/usage-stack.js
+./js/usage.js
+./js/util.js
+./js/version.js
+./js/views/agents-logic.js
+./js/views/agents.js
+./js/views/card-desc.js
+./js/views/changes-logic.js
+./js/views/chat-search-logic.js
+./js/views/chat-search.js
+./js/views/chat.js
+./js/views/flow-card.js
+./js/views/flow-changes.js
+./js/views/flow-layout.js
+./js/views/flow-sheet-logic.js
+./js/views/flow-side.js
+./js/views/flow-words.js
+./js/views/flow-zoom.js
+./js/views/flow.js
+./js/views/retired.js
+./js/views/settings.js
+./js/views/source-logic.js
+./js/views/talk-logic.js
+./js/views/talk.js
+./js/views/todo-tags.js
+./js/views/turns.js
+./manifest.webmanifest
+./offline.css
+./offline.html
+./style.css
+./sw.js
+./theme-boot.js
+---
+./index.html:36:        <a id="railSettings" href="#/settings" class="rail-settings">設定</a>
+./index.html:55:        <a id="headSettings" href="#/settings" class="icon-btn only-mobile" aria-label="設定" title="設定"></a>
+./index.html:64:  <dialog id="search">
+./index.html:73:  <dialog id="file">
+./index.html:90:  <dialog id="jump">
+./index.html:108:  <dialog id="usage" class="usage-dlg">
+./js/views/talk.js:94:  intend({ type: "open" });
+./js/views/talk.js:145:    const anchor = logEl.scrollHeight - logEl.scrollTop;
+./js/views/talk.js:241:const fromBottom = () => logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight;
+./js/views/talk.js:392:let expectTop = null; // 自分で置いた scrollTop。これと違う scroll は、操作の窓の外でも、ユーザーの動き（スクロールバー・支援技術・戻る操作など）として扱う
+./js/views/talk.js:405:    logEl.scrollTop,
+./js/views/talk.js:424:  const before = logEl.scrollTop;
+./js/views/talk.js:425:  if (act === "bottom") logEl.scrollTop = logEl.scrollHeight;
+./js/views/talk.js:429:    logEl.scrollTop += r.top + r.height / 2 - (l.top + l.height / 2); // 真ん中へ（ほかの入れ物は動かさない）
+./js/views/talk.js:437:    logEl.scrollTop += ref.getBoundingClientRect().top - (logEl.getBoundingClientRect().top + stuck + 4);
+./js/views/talk.js:439:    if (anchor !== null) logEl.scrollTop = logEl.scrollHeight - anchor;
+./js/views/talk.js:444:      if (Math.abs(d) >= 0.5) logEl.scrollTop += d;
+./js/views/talk.js:449:      if (Math.abs(d) >= 0.5) logEl.scrollTop += d;
+./js/views/talk.js:452:  if (logEl.scrollTop !== before) expectTop = logEl.scrollTop;
+./js/views/talk.js:475:    const top = logEl.scrollTop;
+./js/views/talk.js:482:    if (logEl.scrollTop < 80 && T.hasMore && T.pendingBefore === null && T.loaded) more();
+./js/views/talk-logic.js:247:    case "open":
+./js/views/talk-logic.js:316:// 自分で置いた動き（scrollTop が expectTop のまま）は違う。expectTop がまだなければ（置く前）ユーザーのものとみなす
+./js/views/talk-logic.js:321:// 画面の上端にかかっている最初のメッセージの ID と、その上端からの距離 off。top は目印を取ったときの scrollTop。ブラウザーのスクロール固定（iOS にはない）には頼らない
+./js/views/talk-logic.js:323:export function pickAnchor(n, rectAt, logTop, scrollTop = 0) {
+./js/views/talk-logic.js:334:  return { id: r.id, off: r.top - logTop, top: scrollTop };
+./js/views/talk-logic.js:336:// 目印のメッセージが今ある位置（top）を、目印を取ったときの位置（off）に戻すための scrollTop の足し引き
+./js/views/talk-logic.js:339:export function shiftAnchor(a, scrollTop, clientHeight) {
+./js/views/talk-logic.js:340:  const off = a.off - (scrollTop - a.top);
+./js/views/talk-logic.js:341:  return { anchor: { ...a, off, top: scrollTop }, repick: Math.abs(off) > clientHeight };
+./js/views/flow-changes.js:61:  const el = h("dialog", { class: "hist", "aria-label": "履歴", onclose: onClose }, h("div", { class: "hist-head" }, h("h2", { text: "履歴" }), iconBtn("close", "閉じる", () => el.close())), body);
+./js/views/flow-changes.js:70:  const top = box.scrollTop;
+./js/views/flow-changes.js:81:  box.scrollTop = top;
+./js/views/flow-side.js:108:    ? `<a class="fl-source" href="#/chat/${chat}" title="チャットで開く">${text}<small>${chat}</small></a>`
+./js/views/flow-side.js:127:    `<p><a href="#/changes/${encodeURIComponent(x.id)}">このノードの履歴</a></p>`
+./js/views/flow-side.js:242:  const stick = parts.msgs._html === undefined || parts.msgs.scrollHeight - parts.msgs.scrollTop - parts.msgs.clientHeight < 80;
+./js/views/flow-side.js:245:  if (stick) parts.msgs.scrollTop = parts.msgs.scrollHeight;
+./js/views/agents.js:88:  if (!$("search").open) $("search").showModal();
+./js/views/agents.js:93:$("searchClose").onclick = () => $("search").close();
+./js/views/agents.js:114:$("searchList").addEventListener("click", (e) => {
+./js/views/agents.js:117:  $("search").close();
+./js/views/agents.js:120:  uiRef?.go(`#/agents/${encodeURIComponent(r.dataset.agent)}`);
+./js/views/chat-search.js:45:          { type: "button", class: "cs-hit", data: { id: it.id }, onclick: () => (dlg.close(), jump(it.id, Infinity)) },
+./js/views/chat-search.js:51:    list.scrollTop = 0;
+./js/views/chat-search.js:66:    h("div", { class: "cs-head" }, q, iconBtn("close", "閉じる", () => dlg.close())),
+./js/views/chat-search.js:73:    if (!dlg.open) dlg.showModal();
+./js/views/retired.js:32:  if (agentOf(cur)) return uiRef.go(`#/agents/${encodeURIComponent(cur)}`, true);
+./js/views/retired.js:37:    return uiRef.go("#/agents", true);
+./js/views/retired.js:47:    actions: [a.sessionId ? btn("会話を見る", () => uiRef.go(`#/agents/${enc}`), "sm") : null],
+./js/views/chat.js:43:const secNote = h("div", { class: "sec-note" }, h("span", { text: "秘書とのやりとりはチャットで" }), btn("チャットを開く", () => uiRef?.go("#/chat"), "primary sm"));
+./js/views/chat.js:44:const retNote = h("div", { class: "sec-note" }, h("span", { text: "しまったエージェントです。会話は見るだけで、話しかけられません。" }), btn("引き継ぎメモ", () => uiRef?.go(`#/retired/${encodeURIComponent(cur)}`), "primary sm"));
+./js/views/chat.js:81:    return ui.go("#/agents", true);
+./js/views/chat.js:107:    if (S.agents.length && !agentOf(cur) && !retiredOf(cur)) return toast(`${labelOf(cur)} はいません`), uiRef?.go("#/agents", true);
+./js/views/chat.js:278:const atBottom = () => logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 80;
+./js/views/chat.js:293:    const wasOpen = b.classList.contains("open");
+./js/views/chat.js:294:    b.classList.remove("open");
+./js/views/chat.js:296:    if (wasOpen) b.classList.add("open");
+./js/views/chat.js:313:    if (expandAll) b.classList.add("open");
+./js/views/chat.js:331:  g.querySelector(".tools-head").onclick = () => g.classList.toggle("open");
+./js/views/chat.js:332:  if (expandAll) g.classList.add("open");
+./js/views/chat.js:395:  for (const b of itemsEl.querySelectorAll(":scope > .blk.tools, :scope > .blk.peer-fold")) b.classList.toggle("open", v);
+./js/views/chat.js:435:  logEl.scrollTop -= before - logEl.scrollHeight;
+./js/views/chat.js:448:const scrollToBottom = (smooth = false) => logEl.scrollTo({ top: logEl.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+./js/views/chat.js:451:  if (!b) return scrollToBottom();
+./js/views/chat.js:452:  b.scrollIntoView({ block: "center" });
+./js/views/chat.js:486:  else scrollToBottom();
+./js/views/chat.js:499:    const top = logEl.scrollTop;
+./js/views/chat.js:503:    logEl.scrollTop = top + (logEl.scrollHeight - before);
+./js/views/chat.js:521:    return scrollToBottom(true);
+./js/views/chat.js:532:    if (stick) trimTop(), scrollToBottom(true);
+./js/views/chat.js:555:    if (el.classList.contains("open")) nb.classList.add("open");
+./js/views/chat.js:558:  if (stick) scrollToBottom(true);
+./js/views/chat.js:578:  if (logEl.scrollTop < 600) requestRange("up");
+./js/views/chat.js:579:  if (logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 600) requestRange("down");
+./js/views/chat.js:592:  const top = logEl.scrollTop + 8;
+./js/views/chat.js:626:latestBtn.onclick = () => (view.end < view.total ? send({ type: "view", agent: cur }) : scrollToBottom(true));
+./js/views/chat.js:627:itemsEl.addEventListener("click", (e) => {
+./js/views/chat.js:629:  if (fold && !e.target.closest("a") && !getSelection()?.toString()) fold.classList.toggle("open"), requestAnimationFrame(checkEdges);
+./js/views/chat.js:647:  if (m.agent === cur && shown) toast(`${labelOf(m.agent)} は、いまはいません`), uiRef?.go("#/agents", true);
+./js/views/chat.js:662:  if (!$("jump").open) $("jump").showModal();
+./js/views/chat.js:680:  $("jump").close();
+./js/views/chat.js:684:$("jumpDays").addEventListener("click", (e) => {
+./js/views/chat.js:692:$("jumpClose").onclick = () => $("jump").close();
+./js/views/chat.js:693:document.querySelector(".jump-quick").addEventListener("click", (e) => {
+./js/views/chat.js:698:  if (q === "latest") $("jump").close(), send({ type: "view", agent: cur });
+./js/views/card-desc.js:106:    // 説明の中の #id は、画面の行き先（location.hash）を変えずに、そこへ送る（画面の #/… のリンクは通す）
+./js/views/card-desc.js:110:    root.getElementById(href.slice(1))?.scrollIntoView({ block: "nearest" });
+./js/views/card-desc.js:116:  const root = host.attachShadow({ mode: "open" });
+./js/views/card-desc.js:130:  root.addEventListener("click", (e) => click(e, root));
+./js/views/flow.js:150:  if (!inHistory() && route.focus === from) return ui.go(canonical({ view: "flow", tab, focus: to }), true);
+./js/views/flow.js:234:    scroller.scrollTop += (pos.get(anchor).y - old.get(anchor).y) * zoom;
+./js/views/flow.js:239:    scroller.scrollTo({ left: into(p.x, p.w, scroller.scrollLeft, scroller.clientWidth), top: into(p.y, p.h, scroller.scrollTop, scroller.clientHeight) });
+./js/views/flow.js:246:const pickFromHistory = (id) => ui.go(canonical({ view: "flow", tab, focus: id }));
+./js/views/flow.js:249:  if (!inHistory()) return el.open && el.close();
+./js/views/flow.js:250:  if (!el.open) el.showModal();
+./js/views/flow.js:251:  renderChanges(body, { title: M.byId.get(route.focus)?.title, pick: pickFromHistory, clear: () => ui.go("#/changes", true) });
+./js/views/flow.js:256:  if (histPushed) history.back();
+./js/views/flow.js:257:  else ui.go(canonical({ view: "flow", tab, focus: null }), true);
+./js/views/flow.js:353:  dom.scroller.scrollTo(0, 0);
+./js/views/flow.js:375:  dom.scroller.scrollTop += origin().top + at.y * zoom - to.y;
+./js/views/flow.js:381:  if (tab !== "flow") return go("flow");
+./js/views/flow.js:394:  sc.scrollTo({ left: center(p.x, p.w, sc.clientWidth), top: center(p.y, p.h, sc.clientHeight), behavior: "smooth" });
+./js/views/flow.js:403:const go = (next) => ui.go(canonical({ view: "flow", tab: next, focus: null }));
+./js/views/flow.js:408:  if (route.focus) return ui.go(canonical({ view: "flow", tab, focus: null }), true);
+./js/views/flow.js:424:    dom.tools.querySelector(".fl-filter")?.removeAttribute("open");
+./js/views/flow.js:435:  if (d.tab) return go(d.tab);
+./js/views/flow.js:490:  root.addEventListener("click", click);
+./js/views/flow.js:518:    history.replaceState({ pushed: histPushed }, "");
+./js/views/flow.js:520:  ui.setHead({ title: "仕事", actions: [iconBtn("changes", "履歴", () => ui.go("#/changes"), `hist-btn${inHistory() ? " on" : ""}`)] });
+./js/views/flow-card.js:77:  const d = h("dialog", { class: "fl-zoomed", onclick: () => d.close(), onclose: () => d.remove() }, h("img", { src, alt }));
+./js/views/flow-card.js:79:  d.showModal();
+./js/conn.js:79:        old.close();
+./js/app.js:38:let shown = parse(location.hash); // 出している画面の行き先
+./js/app.js:41:let renderedHash = null; // 最後に描いた URL の #（hashchange と popstate の二重の描き直しを避ける）
+./js/app.js:43:export function go(hash, replace = false) {
+./js/app.js:44:  if (location.hash === hash) return render();
+./js/app.js:45:  if (replace) history.replaceState(null, "", hash), render();
+./js/app.js:46:  else location.hash = hash;
+./js/app.js:74:      scrollEl.addEventListener("scroll", () => (scrollPos[k] = scrollEl.scrollTop), { passive: true });
+./js/app.js:78:      requestAnimationFrame(() => scrollEl && (scrollEl.scrollTop = top));
+./js/app.js:85:addEventListener("hashchange", () => moves++);
+./js/app.js:86:$("backBtn").onclick = () => (moves > 0 ? history.back() : go($("backBtn").dataset.to || "#/flow", true));
+./js/app.js:104:  renderedHash = location.hash;
+./js/app.js:107:  const r = parse(location.hash);
+./js/app.js:112:  if (location.hash !== fix) history.replaceState(history.state, "", fix);
+./js/app.js:118:for (const type of ["hashchange", "popstate"]) addEventListener(type, () => shouldRender(type, renderedHash, location.hash) && render());
+./js/app.js:120:document.addEventListener("click", (e) => {
+./js/app.js:185:    `<a href="#/agents/${encodeURIComponent(a.name)}" class="rail-agent ${a.name === cur ? "on" : ""}" title="${esc(a.purpose || "")}">${avatar(a.name, a.label, "sm", dotOf(a))}<span class="rail-agent-name">${esc(a.label)}</span>${badge(cardsFo
+./js/app.js:190:  const fold = (k, title, rows) => (rows.length ? `<details class="rail-old" data-k="${k}" ${railFoldOpen.has(k) ? "open" : ""}><summary>${title} ${rows.length}</summary>${rows.join("")}</details>` : "");
+./js/app.js:192:    `<a href="#/retired/${encodeURIComponent(a.name)}" class="rail-agent ret ${a.name === cur ? "on" : ""}" title="${esc(a.purpose || "")}">${avatar(a.name, a.label, "sm")}<span class="rail-agent-name">${esc(a.label)}</span></a>`;
+./js/app.js:210:$("railSecs").addEventListener("click", toggleRail);
+./js/app.js:268:  pill.href = `#/agents/${encodeURIComponent(who[0])}`;
+./js/app.js:366:    if (e.data?.type === "open" && typeof e.data.url === "string") go(new URL(e.data.url, location.href).hash || "#/flow");
+./js/app.js:386:  if (location.hash !== "#/settings") go("#/settings");
+./js/app.js:390:document.addEventListener("click", (e) => {
+./js/usage.js:145:  if (!dlg().open) dlg().showModal();
+./js/usage.js:152:$("usageClose").onclick = () => dlg().close();
+./js/usage.js:193:  const keep = old?.dataset.tab === ui.tab ? old.scrollTop : 0; // 同じタブなら、読んでいた所を保つ
+./js/usage.js:199:  body.scrollTop = keep;
+./js/dlg-nav.js:3:// 履歴が動いたとき、描き直すか。popstate は必ず（戻った先が今と同じ # だと hashchange が来ない：詳細 A→B→A と開いて × で 2 件戻るとき）。
+./js/dlg-nav.js:4:// hashchange は、すでに描いた # と違うときだけ（同じ移動で popstate と hashchange の両方が来ても、2 回描かない）
+./js/dlg-nav.js:5:export const shouldRender = (type, renderedHash, nowHash) => type === "popstate" || nowHash !== renderedHash;
+./js/dlg-nav.js:18:  d.addEventListener("click", (e) => {
+./js/dlg-nav.js:19:    if (down && e.target === d && outside(e)) d.close();
+./js/md.js:157:  if (!$("file").open) $("file").showModal();
+./js/md.js:245:        a.addEventListener("click", (e) => {
+./js/md.js:252:    a.addEventListener("click", (e) => e.preventDefault());
+./js/md.js:274:  if (!$("file").open) $("file").showModal();
+./js/md.js:322:$("fileClose").onclick = () => $("file").close();
+./js/md.js:357:  body.scrollTop = anchorScroll({ factor, point: point.y, scroll: body.scrollTop });
+./manifest.webmanifest:7:  "start_url": "/",
+./sw.js:79:  e.notification.close();
+./sw.js:86:        c.postMessage({ type: "open", url });

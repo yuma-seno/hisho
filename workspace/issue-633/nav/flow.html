@@ -1,0 +1,35 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><style>
+body{margin:0;width:1200px;background:#fff;font-family:"Noto Sans CJK JP",sans-serif;color:#18181b;padding:28px 32px;box-sizing:border-box}
+h2{font-size:22px;margin:0 0 14px}.row{display:flex;gap:14px;align-items:stretch}
+.box{border:2px solid #a1a1aa;border-radius:12px;padding:12px 14px;flex:1;font-size:18px}
+.box b{display:block;font-size:20px;margin-bottom:4px}code{font-size:16px;color:#4338ca}
+.layer{border-color:#4f46e5;background:#eef0ff}.dlg{border-style:dashed}
+.arrow{text-align:center;font-size:18px;padding:12px 0;color:#3f3f46;line-height:1.6}
+.lab{font-size:15px;color:#52525b;margin:0 0 6px;font-weight:bold}
+.seq{display:flex;align-items:center;gap:10px;font-size:17px}.s{border:2px solid #a1a1aa;border-radius:10px;padding:8px 12px;text-align:center}.s.l{border-color:#4f46e5;background:#eef0ff}.a{color:#3f3f46;text-align:center;font-size:15px;line-height:1.4}
+</style>
+<h2>画面は 3 層：下の層の画面を残したまま、上に重ねる</h2>
+<div class="lab">1. 場所（下のタブ・左の列で移る）</div>
+<div class="row">
+<div class="box" style="flex:1.7"><b>仕事</b>全体の流れ <code>#/flow</code><br>⇅ タブの切り替え（履歴は置き換え）<br>あなたの番 <code>#/yours</code></div>
+<div class="box"><b>チャット</b><code>#/chat</code></div>
+<div class="box"><b>エージェント</b>一覧 <code>#/agents</code><br>→ 会話 <code>#/agents/名前</code></div>
+<div class="box"><b>設定</b><code>#/settings</code></div>
+</div>
+<div class="arrow">↓ 番号・行・箱をタップ（履歴に 1 件積む）　　　↑ 「戻る」か × で閉じると、下の画面はそのまま</div>
+<div class="lab">2. 重なり（どの場所の上にも開く）</div>
+<div class="row">
+<div class="box layer"><b>ノードの詳細</b>下の画面の URL ＋ <code>?node=t3</code><br>例 <code>#/yours?node=t3</code>　<code>#/chat?node=t3</code></div>
+<div class="box layer"><b>履歴のパネル（仕事）</b><code>#/flow?changes</code></div>
+<div class="box layer dlg"><b>ダイアログ</b>ファイル・検索・日時・使用量・画像<br>URL は変えず、履歴だけ 1 件積む</div>
+</div>
+<h2 style="margin-top:30px">例：チャットから t2 を開き、中の t3 をたどる</h2>
+<div class="seq">
+<div class="s">チャット<br><code>#/chat</code></div>
+<div class="a">t2 をタップ<br>──▶<br>◀── 戻る</div>
+<div class="s l">チャット＋t2 の詳細<br><code>#/chat?node=t2</code></div>
+<div class="a">詳細の中の t3<br>──▶<br>◀── 戻る</div>
+<div class="s l">チャット＋t3 の詳細<br><code>#/chat?node=t3</code></div>
+<div class="a">× は詳細を全部閉じて<br>チャットの同じ位置へ</div>
+</div>
+</html>

@@ -1,0 +1,308 @@
+.:
+apple-touch-icon.png
+boot.js
+icon-192.png
+icon-512.png
+icon-maskable-512.png
+icon-maskable.svg
+icon.svg
+index.html
+js
+manifest.webmanifest
+offline.css
+offline.html
+style.css
+sw.js
+theme-boot.js
+vendor
+
+js:
+app.js
+card-safe.js
+card-view.js
+composer.js
+conn.js
+dlg-nav.js
+flow-form.js
+flow-logic.js
+fold.js
+img-zoom-logic.js
+md-copy-logic.js
+md-link-logic.js
+md-mark-logic.js
+md.js
+path.js
+prefs.js
+protocol.js
+push.js
+ref-scan.js
+refs-logic.js
+refs.js
+route.js
+state.js
+usage-runtimes.js
+usage-stack.js
+usage.js
+util.js
+version.js
+views
+
+js/views:
+agents-logic.js
+agents.js
+card-desc.js
+changes-logic.js
+chat-search-logic.js
+chat-search.js
+chat.js
+flow-card.js
+flow-changes.js
+flow-layout.js
+flow-sheet-logic.js
+flow-side.js
+flow-words.js
+flow-zoom.js
+flow.js
+retired.js
+settings.js
+source-logic.js
+talk-logic.js
+talk.js
+todo-tags.js
+turns.js
+   401 js/app.js
+    57 js/card-safe.js
+    15 js/card-view.js
+   189 js/composer.js
+   110 js/conn.js
+    31 js/dlg-nav.js
+   111 js/flow-form.js
+   278 js/flow-logic.js
+    38 js/fold.js
+    30 js/img-zoom-logic.js
+    70 js/md-copy-logic.js
+    31 js/md-link-logic.js
+    37 js/md-mark-logic.js
+   442 js/md.js
+    36 js/path.js
+    69 js/prefs.js
+    65 js/protocol.js
+    55 js/push.js
+    38 js/ref-scan.js
+   118 js/refs-logic.js
+    52 js/refs.js
+    51 js/route.js
+   127 js/state.js
+    53 js/usage-runtimes.js
+    47 js/usage-stack.js
+   441 js/usage.js
+   194 js/util.js
+    45 js/version.js
+    15 js/views/agents-logic.js
+   121 js/views/agents.js
+   155 js/views/card-desc.js
+    30 js/views/changes-logic.js
+    41 js/views/chat-search-logic.js
+    78 js/views/chat-search.js
+   702 js/views/chat.js
+    80 js/views/flow-card.js
+    82 js/views/flow-changes.js
+    44 js/views/flow-layout.js
+    14 js/views/flow-sheet-logic.js
+   277 js/views/flow-side.js
+    69 js/views/flow-words.js
+    46 js/views/flow-zoom.js
+   539 js/views/flow.js
+    91 js/views/retired.js
+   199 js/views/settings.js
+    49 js/views/source-logic.js
+   614 js/views/talk-logic.js
+   638 js/views/talk.js
+   227 js/views/todo-tags.js
+    79 js/views/turns.js
+  7421 total
+js/app.js:5:import { backdropCloses, basePlan, shouldRender } from "./dlg-nav.js";
+js/app.js:38:let shown = parse(location.hash); // 出している画面の行き先
+js/app.js:41:let renderedHash = null; // 最後に描いた URL の #（hashchange と popstate の二重の描き直しを避ける）
+js/app.js:44:  if (location.hash === hash) return render();
+js/app.js:45:  if (replace) history.replaceState(null, "", hash), render();
+js/app.js:46:  else location.hash = hash;
+js/app.js:62:    $("sub").hidden = !sub;
+js/app.js:63:    $("backBtn").hidden = !back;
+js/app.js:74:      scrollEl.addEventListener("scroll", () => (scrollPos[k] = scrollEl.scrollTop), { passive: true });
+js/app.js:78:      requestAnimationFrame(() => scrollEl && (scrollEl.scrollTop = top));
+js/app.js:85:addEventListener("hashchange", () => moves++);
+js/app.js:86:$("backBtn").onclick = () => (moves > 0 ? history.back() : go($("backBtn").dataset.to || "#/flow", true));
+js/app.js:104:  renderedHash = location.hash;
+js/app.js:107:  const r = parse(location.hash);
+js/app.js:112:  if (location.hash !== fix) history.replaceState(history.state, "", fix);
+js/app.js:118:for (const type of ["hashchange", "popstate"]) addEventListener(type, () => shouldRender(type, renderedHash, location.hash) && render());
+js/app.js:265:  pill.hidden = !waiting.length;
+js/app.js:280:  $("workPill").hidden = $("railWork").hidden = !S.work;
+js/app.js:321:  b.hidden = !p?.on;
+js/app.js:350:  $("offline").hidden = S.connected;
+js/app.js:366:    if (e.data?.type === "open" && typeof e.data.url === "string") go(new URL(e.data.url, location.href).hash || "#/flow");
+js/app.js:379:  if (!document.querySelector("dialog[open]")) for (const m of document.querySelectorAll(".menu:not([hidden])")) m.hidden = true;
+js/app.js:386:  if (location.hash !== "#/settings") go("#/settings");
+js/app.js:391:  if (!e.target.closest(".menu-wrap")) for (const m of document.querySelectorAll(".menu:not([hidden])")) m.hidden = true;
+js/app.js:400:  sessionStorage.removeItem("ws.bootRetry");
+js/composer.js:9:// 書きかけは、この端末（localStorage）にも控える。再読み込みしても戻る。画像が大きくて入りきらないときは、文だけ控える
+js/composer.js:68:  attachRow.hidden = true;
+js/composer.js:73:  top.hidden = true;
+js/composer.js:85:    attachRow.hidden = !images.length;
+js/conn.js:79:        old.close();
+js/conn.js:109:const conn = createConn({ open: () => new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`) });
+js/dlg-nav.js:3:// 履歴が動いたとき、描き直すか。popstate は必ず（戻った先が今と同じ # だと hashchange が来ない：詳細 A→B→A と開いて × で 2 件戻るとき）。
+js/dlg-nav.js:4:// hashchange は、すでに描いた # と違うときだけ（同じ移動で popstate と hashchange の両方が来ても、2 回描かない）
+js/dlg-nav.js:5:export const shouldRender = (type, renderedHash, nowHash) => type === "popstate" || nowHash !== renderedHash;
+js/dlg-nav.js:19:    if (down && e.target === d && outside(e)) d.close();
+js/fold.js:7:// st は { get(k, d), set(k, v), del(k) }（localStorage を包んだ store。試験では Map で差し替える）
+js/md.js:150:  $("fileCopy").hidden = true; // パスのない中身に「パスをコピー」は意味がない（ファイルを開き直したら戻す）
+js/md.js:151:  $("fileOpen").hidden = true; // 「アプリで開く」も同じ（開くパスがない）
+js/md.js:157:  if (!$("file").open) $("file").showModal();
+js/md.js:239:      if (u.origin !== location.origin) {
+js/md.js:270:  $("fileCopy").hidden = false; // 図（openSvg）で隠したのを戻す
+js/md.js:271:  $("fileOpen").hidden = false;
+js/md.js:274:  if (!$("file").open) $("file").showModal();
+js/md.js:322:$("fileClose").onclick = () => $("file").close();
+js/md.js:357:  body.scrollTop = anchorScroll({ factor, point: point.y, scroll: body.scrollTop });
+js/md.js:366:  $("imgZoom").hidden = false;
+js/md.js:374:  $("imgZoom").hidden = true;
+js/prefs.js:1:// この端末だけの設定（localStorage の ws.*。サーバーには送らない）。設定の画面が書き、画面の側が読む。
+js/state.js:64:  checkVersion(m.ver, tabStore, () => location.reload());
+js/usage.js:128:  wrap.hidden = ids.length < 2;
+js/usage.js:145:  if (!dlg().open) dlg().showModal();
+js/usage.js:152:$("usageClose").onclick = () => dlg().close();
+js/usage.js:193:  const keep = old?.dataset.tab === ui.tab ? old.scrollTop : 0; // 同じタブなら、読んでいた所を保つ
+js/usage.js:199:  body.scrollTop = keep;
+js/usage.js:283:  tip.hidden = false;
+js/util.js:74:      const v = localStorage.getItem("ws." + k);
+js/util.js:82:      localStorage.setItem("ws." + k, JSON.stringify(v));
+js/util.js:90:      localStorage.removeItem("ws." + k);
+js/util.js:165:  if (action) t.append(h("button", { type: "button", text: action.label, onclick: () => ((t.hidden = true), action.run()) }));
+js/util.js:171:  t.hidden = false;
+js/util.js:173:  toastTimer = setTimeout(() => (t.hidden = true), action ? 7000 : 3500);
+js/version.js:3:// 読み込み直しても同じ版にならないとき（控えが残っているなど）に回り続けないよう、読み込み直した先の版を sessionStorage に控え、同じ版では 2 度目をしない。
+js/version.js:14:// sessions が届くたびに呼ぶ。st は sessionStorage に似たもの（get・set）、reload は読み込み直す関数（どちらも試験で差し替える）
+js/version.js:31:// このタブの控え（sessionStorage。使えないときは控えなし＝同じ版で 2 度目を止められないので、読み込み直しは行わない）
+js/version.js:35:      return sessionStorage.getItem(k) ?? "";
+js/version.js:42:      sessionStorage.setItem(k, v);
+js/views/agents.js:88:  if (!$("search").open) $("search").showModal();
+js/views/agents.js:93:$("searchClose").onclick = () => $("search").close();
+js/views/agents.js:117:  $("search").close();
+js/views/card-desc.js:106:    // 説明の中の #id は、画面の行き先（location.hash）を変えずに、そこへ送る（画面の #/… のリンクは通す）
+js/views/card-desc.js:153:    plans.forEach((p, i) => (p.hidden = i !== shown));
+js/views/chat-search.js:45:          { type: "button", class: "cs-hit", data: { id: it.id }, onclick: () => (dlg.close(), jump(it.id, Infinity)) },
+js/views/chat-search.js:51:    list.scrollTop = 0;
+js/views/chat-search.js:66:    h("div", { class: "cs-head" }, q, iconBtn("close", "閉じる", () => dlg.close())),
+js/views/chat-search.js:73:    if (!dlg.open) dlg.showModal();
+js/views/chat.js:32:bannerEl.hidden = true;
+js/views/chat.js:45:retNote.hidden = true;
+js/views/chat.js:48:const pjForm = h("div", { class: "pj-form", hidden: true }, h("span", { class: "pj-cap", text: "PJ" }), pjInput, btn("付け替える", sendPj, "primary sm"), btn("やめる", () => (pjForm.hidden = true), "sm"));
+js/views/chat.js:52:  pjForm.hidden = false;
+js/views/chat.js:58:  pjForm.hidden = true;
+js/views/chat.js:63:  else if (e.key === "Escape") pjForm.hidden = true;
+js/views/chat.js:87:  pjForm.hidden = true;
+js/views/chat.js:89:  latestBtn.hidden = dayPill.hidden = true;
+js/views/chat.js:127:const moreBtn = iconBtn("dots", "その他", (e) => (e.stopPropagation(), (menuEl.hidden = !menuEl.hidden)));
+js/views/chat.js:138:    h("button", { type: "button", role: "menuitem", html: `${icon("calendar")}日時へ移動`, onclick: () => ((menuEl.hidden = true), openJump()) }),
+js/views/chat.js:139:    h("button", { type: "button", role: "menuitem", html: `${icon("chevron")}${expandAll ? "すべて畳む" : "すべて開く"}`, onclick: () => ((menuEl.hidden = true), setExpandAll(!expandAll)) }),
+js/views/chat.js:140:    h("button", { type: "button", role: "menuitem", text: "PJ を付け替える", onclick: () => ((menuEl.hidden = true), openPj()) }),
+js/views/chat.js:147:            menuEl.hidden = true;
+js/views/chat.js:155:    a?.sessionId ? h("button", { type: "button", role: "menuitem", html: `${icon("chat")}会話 ID をコピー`, onclick: () => ((menuEl.hidden = true), copyText(a.sessionId, "会話 ID をコピーしました")) }) : null,
+js/views/chat.js:163:            menuEl.hidden = true;
+js/views/chat.js:186:  bannerEl.hidden = !note;
+js/views/chat.js:189:  comp.el.hidden = sec;
+js/views/chat.js:190:  secNote.hidden = !sec;
+js/views/chat.js:191:  retNote.hidden = true;
+js/views/chat.js:198:    h("button", { type: "button", role: "menuitem", html: `${icon("calendar")}日時へ移動`, onclick: () => ((menuEl.hidden = true), openJump()) }),
+js/views/chat.js:199:    h("button", { type: "button", role: "menuitem", html: `${icon("chevron")}${expandAll ? "すべて畳む" : "すべて開く"}`, onclick: () => ((menuEl.hidden = true), setExpandAll(!expandAll)) }),
+js/views/chat.js:202:  bannerEl.hidden = true;
+js/views/chat.js:203:  comp.el.hidden = secNote.hidden = true;
+js/views/chat.js:204:  retNote.hidden = false;
+js/views/chat.js:219:  el.hidden = !tasks.length;
+js/views/chat.js:273:  cardsEl.hidden = !list.length;
+js/views/chat.js:278:const atBottom = () => logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 80;
+js/views/chat.js:435:  logEl.scrollTop -= before - logEl.scrollHeight;
+js/views/chat.js:483:  topLoader.hidden = true;
+js/views/chat.js:496:    topLoader.hidden = true;
+js/views/chat.js:499:    const top = logEl.scrollTop;
+js/views/chat.js:503:    logEl.scrollTop = top + (logEl.scrollHeight - before);
+js/views/chat.js:566:    topLoader.hidden = false;
+js/views/chat.js:578:  if (logEl.scrollTop < 600) requestRange("up");
+js/views/chat.js:579:  if (logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 600) requestRange("down");
+js/views/chat.js:583:  latestBtn.hidden = !show;
+js/views/chat.js:592:  const top = logEl.scrollTop + 8;
+js/views/chat.js:602:  dayPill.hidden = false;
+js/views/chat.js:662:  if (!$("jump").open) $("jump").showModal();
+js/views/chat.js:680:  $("jump").close();
+js/views/chat.js:692:$("jumpClose").onclick = () => $("jump").close();
+js/views/chat.js:698:  if (q === "latest") $("jump").close(), send({ type: "view", agent: cur });
+js/views/flow-card.js:77:  const d = h("dialog", { class: "fl-zoomed", onclick: () => d.close(), onclose: () => d.remove() }, h("img", { src, alt }));
+js/views/flow-card.js:79:  d.showModal();
+js/views/flow-changes.js:4:import { backdropCloses } from "../dlg-nav.js";
+js/views/flow-changes.js:61:  const el = h("dialog", { class: "hist", "aria-label": "履歴", onclose: onClose }, h("div", { class: "hist-head" }, h("h2", { text: "履歴" }), iconBtn("close", "閉じる", () => el.close())), body);
+js/views/flow-changes.js:70:  const top = box.scrollTop;
+js/views/flow-changes.js:81:  box.scrollTop = top;
+js/views/flow-side.js:208:  parts.answer.hidden = !ask && !answered;
+js/views/flow-side.js:213:  parts.form.hidden = parts.foot.hidden = !open;
+js/views/flow-side.js:225:  el.hidden = !id;
+js/views/flow-side.js:242:  const stick = parts.msgs._html === undefined || parts.msgs.scrollHeight - parts.msgs.scrollTop - parts.msgs.clientHeight < 80;
+js/views/flow-side.js:245:  if (stick) parts.msgs.scrollTop = parts.msgs.scrollHeight;
+js/views/flow.js:172:  dom.list.hidden = tab !== "list";
+js/views/flow.js:173:  dom.scroller.hidden = tab !== "flow";
+js/views/flow.js:175:  dom.grip.hidden = dom.scrim.hidden = dom.side.hidden;
+js/views/flow.js:177:  dom.empty.hidden = drawableTops().length > 0;
+js/views/flow.js:234:    scroller.scrollTop += (pos.get(anchor).y - old.get(anchor).y) * zoom;
+js/views/flow.js:239:    scroller.scrollTo({ left: into(p.x, p.w, scroller.scrollLeft, scroller.clientWidth), top: into(p.y, p.h, scroller.scrollTop, scroller.clientHeight) });
+js/views/flow.js:249:  if (!inHistory()) return el.open && el.close();
+js/views/flow.js:250:  if (!el.open) el.showModal();
+js/views/flow.js:256:  if (histPushed) history.back();
+js/views/flow.js:375:  dom.scroller.scrollTop += origin().top + at.y * zoom - to.y;
+js/views/flow.js:489:  sideEl.hidden = grip.hidden = scrim.hidden = true;
+js/views/flow.js:503:  document.body.append(history.el); // 画面の中に置くと、パネル内の押下が仕事の画面の操作にも届く
+js/views/flow.js:517:    histPushed = history.state?.pushed ?? (wasHistory ? histPushed : !!from);
+js/views/flow.js:518:    history.replaceState({ pushed: histPushed }, "");
+js/views/flow.js:537:  dom?.history.el.remove();
+js/views/settings.js:25:// ---------------- この端末の使い方（どれも localStorage の ws.* に控え、サーバーには送らない） ----------------
+js/views/settings.js:160:    div("muted small", `${location.host} · サーバーは PC の上で動いています（止まっていたら、PC で hisho start）`),
+js/views/talk-logic.js:89:// 控えの置き場 st は { get(key), set(key, v) → 入れられたか, del(key), keys() }（sessionStorage を webStore で包んだもの。試験では Map で差し替える）。
+js/views/talk-logic.js:90:// タブごとに分かれる（localStorage だと、ほかのタブが画像のない控えを見つけて消してしまう）。同じタブの読み込み直しでは残り、タブを閉じると消える。
+js/views/talk-logic.js:93:// Web Storage（sessionStorage・localStorage）を、控えの置き場の形に包む。キーは prefix 付きで置く。length・key(i)・getItem・setItem・removeItem を持つものなら何でも
+js/views/talk-logic.js:133:// エージェントの会話の送り損ね控え（chat.js が localStorage に置く）のキー。秘書チャットの控え（KEY＋nonce）と前置きが重ならない名前にする（重なると、秘書チャットが拾って秘書へ送ってしまう）
+js/views/talk-logic.js:152:// 前の版が localStorage に置いた控えを、このタブの置き場（to）へ移す（移したら元は消す）。画像はもうないので、移した控えは画像つきなら lost として扱われる。移した数を返す。
+js/views/talk-logic.js:153:// nonce の形でないもの（ほかの画面の控え）は、to へ移さず元から消す。前の版（0.1.17 まで）のエージェントの会話の控え "inflight.chat:<名前>" は、捨てずに同じ localStorage の draftKey(<名前>) へ名前を替える（送り損ねた文を黙って失わない。すでにあれば上書きしない）
+js/views/talk-logic.js:316:// 自分で置いた動き（scrollTop が expectTop のまま）は違う。expectTop がまだなければ（置く前）ユーザーのものとみなす
+js/views/talk-logic.js:321:// 画面の上端にかかっている最初のメッセージの ID と、その上端からの距離 off。top は目印を取ったときの scrollTop。ブラウザーのスクロール固定（iOS にはない）には頼らない
+js/views/talk-logic.js:323:export function pickAnchor(n, rectAt, logTop, scrollTop = 0) {
+js/views/talk-logic.js:334:  return { id: r.id, off: r.top - logTop, top: scrollTop };
+js/views/talk-logic.js:336:// 目印のメッセージが今ある位置（top）を、目印を取ったときの位置（off）に戻すための scrollTop の足し引き
+js/views/talk-logic.js:339:export function shiftAnchor(a, scrollTop, clientHeight) {
+js/views/talk-logic.js:340:  const off = a.off - (scrollTop - a.top);
+js/views/talk-logic.js:341:  return { anchor: { ...a, off, top: scrollTop }, repick: Math.abs(off) > clientHeight };
+js/views/talk-logic.js:468:// 読み込んだ画像の寸法を端末（localStorage）に控え、次に描くときは width・height を付けて先に枠を取り、読み込めたら外す（見た目は読み込んだあとと同じ：.msg-card img は height:auto なので、比率だけが効く。.bubble-imgs img は max-height があるので、収めた寸法を付ける）。
+js/views/talk.js:23:// 控えの置き場（sessionStorage。キーは "ws.inflight.<nonce>"）。タブごとに分かれ、同じタブの読み込み直しでは残る（localStorage だと、ほかのタブが、画像を持たない控えを見つけて消してしまう）。
+js/views/talk.js:25:const inflightStore = webStore(sessionStorage);
+js/views/talk.js:27:  inflightAdopt(webStore(localStorage), inflightStore); // 前の版が localStorage に置いた控えは、このタブへ移す（画像はもうないので、画像つきなら、最初の窓で書けたかを確かめて決まる）
+js/views/talk.js:30:// 読み込んだ画像の寸法の控え（localStorage）。次に描くとき、読み込む前に枠を取る（画像が伸びて、下の中身が押し出されない）。localStorage が使えなくても、控えないだけ
+js/views/talk.js:33:  imgSize = imgSizes(webStore(localStorage, "imgsize."));
+js/views/talk.js:35:  imgSize = imgSizes({ get: () => undefined, set: () => false }); // localStorage に触れない（制限されたブラウザー）。控えずに動く
+js/views/talk.js:70:roBanner.hidden = true;
+js/views/talk.js:145:    const anchor = logEl.scrollHeight - logEl.scrollTop;
+js/views/talk.js:215:  comp.top.hidden = !id;
+js/views/talk.js:241:const fromBottom = () => logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight;
+js/views/talk.js:318:  roBanner.hidden = !ro;
+js/views/talk.js:319:  comp.el.hidden = ro;
+js/views/talk.js:392:let expectTop = null; // 自分で置いた scrollTop。これと違う scroll は、操作の窓の外でも、ユーザーの動き（スクロールバー・支援技術・戻る操作など）として扱う
+js/views/talk.js:405:    logEl.scrollTop,
+js/views/talk.js:424:  const before = logEl.scrollTop;
+js/views/talk.js:425:  if (act === "bottom") logEl.scrollTop = logEl.scrollHeight;
+js/views/talk.js:429:    logEl.scrollTop += r.top + r.height / 2 - (l.top + l.height / 2); // 真ん中へ（ほかの入れ物は動かさない）
+js/views/talk.js:437:    logEl.scrollTop += ref.getBoundingClientRect().top - (logEl.getBoundingClientRect().top + stuck + 4);
+js/views/talk.js:439:    if (anchor !== null) logEl.scrollTop = logEl.scrollHeight - anchor;
+js/views/talk.js:444:      if (Math.abs(d) >= 0.5) logEl.scrollTop += d;
+js/views/talk.js:449:      if (Math.abs(d) >= 0.5) logEl.scrollTop += d;
+js/views/talk.js:452:  if (logEl.scrollTop !== before) expectTop = logEl.scrollTop;
+js/views/talk.js:470:  latestBtn.hidden = nearBottom();
+js/views/talk.js:475:    const top = logEl.scrollTop;
+js/views/talk.js:482:    if (logEl.scrollTop < 80 && T.hasMore && T.pendingBefore === null && T.loaded) more();

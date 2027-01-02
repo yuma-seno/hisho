@@ -1,0 +1,107 @@
+=== views/chat.js
+43:const secNote = h("div", { class: "sec-note" }, h("span", { text: "秘書とのやりとりはチャットで" }), btn("チャットを開く", () => uiRef?.go("#/chat"), "primary sm"));
+44:const retNote = h("div", { class: "sec-note" }, h("span", { text: "しまったエージェントです。会話は見るだけで、話しかけられません。" }), btn("引き継ぎメモ", () => uiRef?.go(`#/retired/${encodeURIComponent(cur)}`), "primary sm"));
+61:pjInput.addEventListener("keydown", (e) => {
+63:  else if (e.key === "Escape") pjForm.hidden = true;
+75:export function show(route, ui) {
+81:    return ui.go("#/agents", true);
+97:export function leave() {
+107:    if (S.agents.length && !agentOf(cur) && !retiredOf(cur)) return toast(`${labelOf(cur)} はいません`), uiRef?.go("#/agents", true);
+169:  uiRef.setHead({
+172:    back: "#/agents",
+201:  uiRef.setHead({ title: ret.label, sub: [ret.pj, `しまった ${retiredDay(ret.retiredAt)}`, "見るだけ"].filter(Boolean).join(" · "), back: `#/retired/${encodeURIComponent(cur)}`, actions: [moreWrap] });
+221:  const keepOpen = el.open;
+239:  el.open = keepOpen;
+647:  if (m.agent === cur && shown) toast(`${labelOf(m.agent)} は、いまはいません`), uiRef?.go("#/agents", true);
+662:  if (!$("jump").open) $("jump").showModal();
+680:  $("jump").close();
+692:$("jumpClose").onclick = () => $("jump").close();
+698:  if (q === "latest") $("jump").close(), send({ type: "view", agent: cur });
+=== views/talk.js
+82:export function show(route, ui) {
+86:  ui.setHead({ title: "チャット", actions: [searchBtn] });
+104:export function leave() {
+223:export const quoteRef = (id) => h("a", { class: "quote-ref", href: `#/chat/${id}` }, h("span", { class: "q-id", text: id }), h("span", { class: "q-head", text: headOf(id) }));
+299:document.addEventListener("keydown", (e) => {
+496:document.addEventListener("keydown", (e) => {
+593:      h("a", { class: "msg-id", href: `#/chat/${m.id}`, title: "このメッセージへのリンク", text: m.id }),
+607:export function jump(id, reach = 0) {
+=== views/agents.js
+15:export function show(route, ui) {
+17:  ui.setHead({ title: "エージェント", actions: [iconBtn("search", "会話を検索", openSearch)] });
+49:  d.open = fold.get(k, true);
+50:  d.ontoggle = () => fold.set(k, d.open, true);
+59:    { class: "ag-row", href: `#/agents/${encodeURIComponent(a.name)}`, title: a.purpose || "" },
+64:      h("span", { class: "ag-line1" }, h("b", { text: a.name === SECRETARY ? `${a.label}（会話）` : a.label }), a.runtime ? h("span", { class: "ag-runtime", text: a.runtime }) : null, h("span", { class: `ag-state st-${dotOf(a)}`, text: act }), h("time", { text: ago(a.lastTs) })),
+74:    { class: "ag-row ret", href: `#/retired/${encodeURIComponent(a.name)}`, title: a.purpose || "" },
+88:  if (!$("search").open) $("search").showModal();
+93:$("searchClose").onclick = () => $("search").close();
+117:  $("search").close();
+120:  uiRef?.go(`#/agents/${encodeURIComponent(r.dataset.agent)}`);
+=== views/retired.js
+13:export function show(route, ui) {
+21:export function leave() {
+32:  if (agentOf(cur)) return uiRef.go(`#/agents/${encodeURIComponent(cur)}`, true);
+35:    if (!S.agents.length) return uiRef.setHead({ title: labelOf(cur), back: "#/agents" }), uiRef.scroll(`retired:${cur}`).replaceChildren(div("empty", "読み込み中…"));
+37:    return uiRef.go("#/agents", true);
+43:  uiRef.setHead({
+46:    back: "#/agents",
+47:    actions: [a.sessionId ? btn("会話を見る", () => uiRef.go(`#/agents/${enc}`), "sm") : null],
+=== views/settings.js
+70:    if (e.key === "Escape") return e.preventDefault(), e.stopPropagation(), stop();
+82:    addEventListener("keydown", grab, true);
+160:    div("muted small", `${location.host} · サーバーは PC の上で動いています（止まっていたら、PC で hisho start）`),
+164:export function show(route, ui) {
+166:  ui.setHead({ title: "設定", back: "#/flow" });
+170:export function leave() {
+=== views/chat-search.js
+45:          { type: "button", class: "cs-hit", data: { id: it.id }, onclick: () => (dlg.close(), jump(it.id, Infinity)) },
+56:  on("@open", () => dlg.open && run());
+66:    h("div", { class: "cs-head" }, q, iconBtn("close", "閉じる", () => dlg.close())),
+73:    if (!dlg.open) dlg.showModal();
+=== refs.js
+16:on("@open", links.open);
+25:  if (kind === "m") return refExists(S.desk, "m", n) ? h("a", { class: "todo-link", href: `#/chat/m${Number(n)}`, title: "チャットのメッセージを開く", text }) : null;
+27:  return x ? h("a", { class: "todo-link", href: `#/flow/${x.id}`, title: `${x.title}（押すと開く）`, text }) : null;
+=== md.js
+35:// 文中のリンクの行き先：外（http・https）は別のタブ。ノード（#/flow/n2）はそのまま画面の中で開く。ファイルへのリンク（[案](a.png)・説明の HTML の <a href>）は押した先で開く
+157:  if (!$("file").open) $("file").showModal();
+239:      if (u.origin !== location.origin) {
+274:  if (!$("file").open) $("file").showModal();
+322:$("fileClose").onclick = () => $("file").close();
+411:$("file").addEventListener("keydown", (e) => {
+=== usage.js
+43:const atText = (u) => (valid(u?.at) ? `取得 ${ago(u.at)}` : "");
+69:  el.open = open;
+70:  el.addEventListener("toggle", () => (openByDefault ? (el.open ? set.delete(id) : set.add(id)) : el.open ? set.add(id) : set.delete(id)));
+145:  if (!dlg().open) dlg().showModal();
+152:$("usageClose").onclick = () => dlg().close();
+153:dlg().addEventListener("close", () => {
+159:  if (!dlg().open) return; // 閉じたあとに届いた返事は捨てる
+166:  if (what === "conn" && dlg().open) return S.connected ? ask() : render();
+169:  if (dlg().open) ask();
+174:  if (!dlg().open) return;
+=== push.js
+=== util.js
+46:  back: '<path d="M15 6l-6 6 6 6"/>',
+123:export function ago(ts) {
+191:  d.open = openSet.has(key);
+192:  d.ontoggle = () => (d.open ? openSet.add(key) : openSet.delete(key));
+44:        <button id="backBtn" type="button" class="icon-btn" aria-label="戻る" title="戻る" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+64:  <dialog id="search">
+71:  </dialog>
+73:  <dialog id="file">
+88:  </dialog>
+90:  <dialog id="jump">
+106:  </dialog>
+108:  <dialog id="usage" class="usage-dlg">
+119:  </dialog>
+dlg-nav.js
+./views/agents.js:88:  if (!$("search").open) $("search").showModal();
+./views/chat-search.js:73:    if (!dlg.open) dlg.showModal();
+./views/chat.js:662:  if (!$("jump").open) $("jump").showModal();
+./views/flow.js:250:  if (!el.open) el.showModal();
+./views/flow-card.js:79:  d.showModal();
+./usage.js:145:  if (!dlg().open) dlg().showModal();
+./md.js:157:  if (!$("file").open) $("file").showModal();
+./md.js:274:  if (!$("file").open) $("file").showModal();
