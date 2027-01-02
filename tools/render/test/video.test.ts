@@ -1,5 +1,5 @@
 // video（src/video.ts）の試験。道具の有無は Machine を差し替えて作る（この機械に何が入っていても同じ結果）。
-// 実物のブラウザ・ffmpeg で書き出す試験は、それがある機械でだけ流す。外部への通信（音声サービス・ffmpeg の取得）は、どの試験でも偽物にする。
+// 実物のブラウザ・ffmpeg で書き出す試験は、それがある機械でだけ流す。外部への通信（ffmpeg と読み上げの部品の取得）と、取得する読み上げのモデルは、どの試験でも偽物にする。
 // 流し方：bun test test/video.test.ts
 import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { createHash } from "node:crypto";
@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { deflateRawSync, gzipSync } from "node:zlib";
 import { readMedia } from "../../../engine/lib/core/card-media.ts";
+import type { TtsSources } from "../../../install/tts.ts";
 import { findBrowser } from "../src/cli.ts";
 import { main, type Machine } from "../src/video.ts";
 
@@ -97,11 +98,87 @@ function pc({ platform = "linux", arch = "x64", have = [], browser = true, encod
       if (!archive) throw new Error("つながらない");
       return archive;
     },
-    speak: async (): Promise<void> => {
+    speech: (): never => {
       throw new Error("偽の PC は声を作らない");
     },
   };
 }
+
+// ---------------- 取得する読み上げの部品の代わり ----------------
+
+// npm の tgz と同じ形（package/ の下にファイルが並ぶ tar を gzip したもの）
+function tgzOf(files: Record<string, string>): Buffer {
+  const blocks: Buffer[] = [];
+  for (const [name, text] of Object.entries(files)) {
+    const header = Buffer.alloc(512);
+    header.write(`package/${name}`, 0);
+    header.write(`${Buffer.byteLength(text).toString(8).padStart(11, "0")}\0`, 124);
+    header.write("0", 156);
+    const body = Buffer.alloc(Math.ceil(Buffer.byteLength(text) / 512) * 512);
+    body.write(text);
+    blocks.push(header, body);
+  }
+  return gzipSync(Buffer.concat([...blocks, Buffer.alloc(1024)]));
+}
+const LIB = tgzOf({ "sherpa-onnx.node": "addon", "libonnxruntime.so": "runtime" });
+const MODEL: Record<string, Buffer> = { "model.onnx": Buffer.from("model"), "voice.bin": Buffer.from("voices") };
+const LIB_URL = "https://example.invalid/lib.tgz";
+const MODEL_URL = "https://example.invalid/model/";
+const TTS: TtsSources = {
+  version: "test",
+  libs: { "linux-x64": { url: LIB_URL, sha256: sha256(LIB) } },
+  model: { revision: "testrevision", base: MODEL_URL, files: Object.entries(MODEL).map(([name, data]) => ({ name, sha256: sha256(data) })) },
+};
+// 取得元の中身。replaced にある URL は差し替える
+const server = (asked: string[], replaced: Record<string, Buffer> = {}) => async (url: string) => {
+  asked.push(url);
+  return replaced[url] ?? (url === LIB_URL ? LIB : MODEL[url.slice(MODEL_URL.length)]);
+};
+const ALL_URLS = [LIB_URL, ...Object.keys(MODEL).map((name) => MODEL_URL + name)];
+const names = (home: string) => filesUnder(join(home, "tts")).map((f) => f.split(/[\\/]/).at(-1)!).sort();
+
+// 静的に import すると、無いときにこのファイルの試験が 1 件も走らないので、使う試験の中で読み込む
+const ttsModule = async () => {
+  expect(existsSync(join(import.meta.dir, "..", "..", "..", "install", "tts.ts")), "install/tts.ts がある").toBe(true);
+  return import("../../../install/tts.ts");
+};
+
+describe("読み上げの部品の取得", () => {
+  test("ライブラリとモデルを家の tts の下に置き、2 回目は通信しない", async () => {
+    const { fetchTts } = await ttsModule();
+    const home = newHome();
+    const asked: string[] = [];
+    const paths = await fetchTts(home, TTS, "linux", "x64", server(asked));
+    expect(asked).toEqual(ALL_URLS);
+    expect(readFileSync(paths.addon, "utf8")).toBe("addon");
+    expect(readFileSync(join(paths.model, "voice.bin"), "utf8")).toBe("voices");
+    expect(names(home)).toEqual(["libonnxruntime.so", "model.onnx", "sherpa-onnx.node", "voice.bin"]);
+    await fetchTts(home, TTS, "linux", "x64", server(asked));
+    expect(asked).toEqual(ALL_URLS);
+  });
+  test("ライブラリの sha256 が違う（途中で切れた取得も同じ）なら、何も置かずに理由を出して失敗する", async () => {
+    const { fetchTts } = await ttsModule();
+    const home = newHome();
+    await expect(fetchTts(home, TTS, "linux", "x64", server([], { [LIB_URL]: LIB.subarray(0, 20) }))).rejects.toThrow("sha256");
+    expect(names(home)).toEqual([]);
+  });
+  test("モデルが途中で切れたら、そのファイルは置かない。次は足りないものだけを取る", async () => {
+    const { fetchTts } = await ttsModule();
+    const home = newHome();
+    const cut = { [`${MODEL_URL}voice.bin`]: Buffer.from("voi") };
+    await expect(fetchTts(home, TTS, "linux", "x64", server([], cut))).rejects.toThrow("sha256");
+    expect(names(home)).toEqual(["libonnxruntime.so", "model.onnx", "sherpa-onnx.node"]);
+    const asked: string[] = [];
+    await fetchTts(home, TTS, "linux", "x64", server(asked));
+    expect(asked).toEqual([`${MODEL_URL}voice.bin`]);
+  });
+  test("Win・Mac・Linux の x64 と arm64 に、sha256 を固定した取得元がある", async () => {
+    const { TTS_SOURCES } = await ttsModule();
+    expect(Object.keys(TTS_SOURCES.libs).sort()).toEqual(["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64", "win32-arm64", "win32-x64"]);
+    for (const f of [...Object.values(TTS_SOURCES.libs), ...TTS_SOURCES.model.files]) expect(f.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(TTS_SOURCES.model.base).toContain(TTS_SOURCES.model.revision);
+  });
+});
 
 const INSTALL: Record<string, { browser: string; ffmpeg: string }> = {
   win32: { browser: "winget install --id Google.Chrome", ffmpeg: "winget install --id Gyan.FFmpeg" },
@@ -230,6 +307,11 @@ describe("引数", () => {
     expect(output()).toContain("mp4");
     expect(output()).toContain("webm");
   });
+  test("--voice は 0〜9 の番号だけ", async () => {
+    for (const voice of ["10", "-1", "ja-JP-NanamiNeural"]) expect(await main(["make", page(), path("a.mp4"), "--voice", voice], pc({ have: ["ffmpeg"] }))).toBe(2);
+    expect(output()).toContain("0〜9");
+    expect(downloads).toEqual([]);
+  });
   test("知らないコマンドと、無いページは失敗する", async () => {
     expect(await main(["record"], pc())).not.toBe(0);
     const missing = path("none.html");
@@ -239,9 +321,19 @@ describe("引数", () => {
 });
 
 describe("video doctor", () => {
-  test("全部あれば 0。ブラウザ・ffmpeg とエンコーダー・日本語の書体・内蔵の edge-tts を出す", async () => {
+  test("全部あれば 0。ブラウザ・ffmpeg とエンコーダー・日本語の書体・読み上げの状態を出す。doctor は取りに行かない", async () => {
     expect(await main(["doctor"], pc({ have: ["ffmpeg"] }))).toBe(0);
-    for (const name of ["ブラウザ", "/fake/bin/ffmpeg", "PATH", "libx264", "日本語の書体", "edge-tts", "内蔵"]) expect(output()).toContain(name);
+    for (const name of ["ブラウザ", "/fake/bin/ffmpeg", "PATH", "libx264", "日本語の書体", "読み上げ", "未取得"]) expect(output()).toContain(name);
+    expect(downloads).toEqual([]);
+  });
+  test("読み上げの部品があれば取得済みと出す。取得元の無い CPU では --narrate が使えないと出す（失敗にはしない）", async () => {
+    const machine = { ...pc({ have: ["ffmpeg"] }), ttsSources: TTS };
+    const { fetchTts } = await ttsModule();
+    await fetchTts(machine.home, TTS, "linux", "x64", server([]));
+    expect(await main(["doctor"], machine)).toBe(0);
+    expect(output()).toContain("取得済み");
+    expect(await main(["doctor"], { ...pc({ have: ["ffmpeg"], arch: "ia32" }), ttsSources: TTS })).toBe(0);
+    expect(output()).toContain("--narrate は使えない");
   });
   test("HISHO_FFMPEG の指定を使うときは、指定だと分かる", async () => {
     const own = path("my-ffmpeg");
@@ -308,8 +400,8 @@ describe("スキル", () => {
     expect(existsSync(path), "explainer-video のスキルがある").toBe(true);
     return readFileSync(path, "utf8");
   };
-  test("名前は explainer-video。検査・プレビュー・ワークスペースの置き場所・外部への送信を書き、ライセンスを引き継ぐ", () => {
-    for (const word of ["name: explainer-video", "video doctor", "video init", "video check", "video make", "sheet.png", "agents/secretary/work/", "Microsoft", "秘密"]) expect(skill()).toContain(word);
+  test("名前は explainer-video。検査・プレビュー・ワークスペースの置き場所・台本と声の決まりを書き、ライセンスを引き継ぐ", () => {
+    for (const word of ["name: explainer-video", "video doctor", "video init", "video check", "video make", "sheet.png", "agents/secretary/work/", "カタカナ", "OpenRAIL-M", "音声は合成です"]) expect(skill()).toContain(word);
     expect(existsSync(join(SKILL_DIR, "LICENSE.txt"))).toBe(true);
     expect(existsSync(join(SKILL_DIR, "NOTICE.md"))).toBe(true);
   });
@@ -370,11 +462,11 @@ describe.skipIf(chrome === null || ffmpeg === null)("実物のブラウザと ff
   const streams = (file: string) => real([ffmpeg!, "-hide_banner", "-i", file]).stderr;
 
   test("指定が無ければ無音の mp4。音声サービスは呼ばず、問いのカードの video に渡せる", async () => {
-    const spoken: string[] = [];
     const out = path("silent.mp4");
-    const machine = { ...font, speak: async (text: string) => void spoken.push(text) };
+    const machine = { ...font, speech: (): never => {
+      throw new Error("呼ばれない");
+    } };
     expect(await main(["make", await template(), out], machine), output()).toBe(0);
-    expect(spoken).toEqual([]);
     expect(streams(out)).toContain("Video:");
     expect(streams(out)).not.toContain("Audio:");
     await acceptedByCard(out);
@@ -401,71 +493,98 @@ window.VIDEO_META = { fps: 10, width: 320, height: 180, scale: 1, duration: 1, f
     expect(existsSync(out)).toBe(false);
   }, 120_000);
 
-  // 0.5 秒の音を、音声サービスの代わりに書く
-  const speaking = (spoken: string[]) => async (text: string, _voice: string, file: string) => {
-    spoken.push(text);
-    real([ffmpeg!, "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=duration=0.5", "-f", "wav", file]);
+  // 0.5 秒の音を、モデルの代わりに作る
+  type Said = { text: string; voice: number; lang: string };
+  const speaking = (said: Said[], samples = 12_000) => () => (text: string, voice: number, lang: string) => {
+    said.push({ text, voice, lang });
+    return { samples: new Float32Array(samples).map((_, i) => Math.sin(i / 10) / 2), sampleRate: 24_000 };
+  };
+  const voiced = (said: Said[], asked: string[] = []) => ({ ...font, home: newHome(), platform: "linux", arch: "x64", ttsSources: TTS, download: server(asked), speech: speaking(said) });
+  // 全面が白で、ナレーションが 1 行のページ
+  const onePage = (line: string) => {
+    const p = path("one.html");
+    writeFileSync(
+      p,
+      `<!doctype html><canvas id="stage" width="640" height="360"></canvas><script>
+window.renderFrame = () => { const x = document.getElementById("stage").getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 640, 360); };
+window.VIDEO_META = { fps: 5, width: 640, height: 360, scale: 1, duration: 8, frames: 40, narration: [{ start: 0, text: ${JSON.stringify(line)} }], segs: [{ s: 0, e: 8, cap: "" }] };
+</script>`,
+    );
+    return p;
+  };
+  // 最初のコマの右上（合成音声の表示が入る所）の、いちばん暗い画素
+  const darkestAtTopRight = (file: string) => {
+    const r = Bun.spawnSync([ffmpeg!, "-loglevel", "error", "-i", file, "-frames:v", "1", "-vf", "crop=100:30:530:8", "-f", "rawvideo", "-pix_fmt", "gray", "-"]);
+    return Math.min(...r.stdout);
   };
 
-  test("ナレーションを頼めば、音の付いた webm（音声サービスは偽物）", async () => {
-    const spoken: string[] = [];
+  test("ナレーションを頼めば、最初に部品を取得して、音の付いた webm にする。次は取り直さない", async () => {
+    const said: Said[] = [];
+    const asked: string[] = [];
     const out = path("voiced.webm");
-    expect(await main(["make", await template(), out, "--narrate"], { ...font, speak: speaking(spoken) }), output()).toBe(0);
-    expect(spoken.length).toBeGreaterThan(0);
+    const machine = voiced(said, asked);
+    expect(await main(["make", await template(), out, "--narrate"], machine), output()).toBe(0);
+    expect(asked).toEqual(ALL_URLS);
+    expect(said.length).toBeGreaterThan(0);
+    expect(said.every((s) => s.voice === 0 && s.lang === "ja")).toBe(true);
     expect(streams(out)).toContain("Audio:");
     await acceptedByCard(out);
+    expect(await main(["make", onePage("はい。"), path("again.mp4"), "--narrate"], machine), output()).toBe(0);
+    expect(asked).toEqual(ALL_URLS);
+  }, 600_000);
+
+  test("声を付けた動画にだけ「音声は合成です」の表示が入る", async () => {
+    const line = onePage("はい。");
+    const [silent, narrated] = [path("plain.mp4"), path("marked.mp4")];
+    expect(await main(["make", line, silent], voiced([])), output()).toBe(0);
+    expect(await main(["make", line, narrated, "--narrate"], voiced([])), output()).toBe(0);
+    expect(darkestAtTopRight(silent)).toBeGreaterThan(200);
+    expect(darkestAtTopRight(narrated)).toBeLessThan(120);
+  }, 600_000);
+
+  test("声にする文章からだけ、数字の桁区切りのカンマを除く。並びのカンマは残す", async () => {
+    const said: Said[] = [];
+    expect(await main(["make", onePage("1,234万円と１，０００円、1,2,3"), path("comma.mp4"), "--narrate"], voiced(said)), output()).toBe(0);
+    expect(said.map((s) => s.text)).toEqual(["1234万円と１０００円、1,2,3"]);
+  }, 600_000);
+
+  test("--voice の番号を渡し、英字だけの台本は英語で読む", async () => {
+    const said: Said[] = [];
+    expect(await main(["make", onePage("Saved."), path("en.mp4"), "--voice", "7"], voiced(said)), output()).toBe(0);
+    expect(said).toEqual([{ text: "Saved.", voice: 7, lang: "en" }]);
   }, 600_000);
 
   // 取得する中身は、この機械の ffmpeg を固めたもの。写して動くのは Linux（ほかは隣の DLL や dylib が要ることがある）
-  test.skipIf(process.platform !== "linux")("PATH に ffmpeg・Python・edge-tts が無くても、取得した ffmpeg で音声付きの mp4 を作る", async () => {
+  test.skipIf(process.platform !== "linux")("PATH に ffmpeg・Python が無くても、取得した ffmpeg で音声付きの mp4 を作る", async () => {
     const archive = gzipSync(readFileSync(ffmpeg!), { level: 1 });
     const out = path("fetched.mp4");
+    const tts = server([]);
     const machine = {
-      ...font,
-      home: newHome(),
-      arch: "x64",
+      ...voiced([]),
       ffmpegBuilds: { "linux-x64": gzBuild(archive) },
-      which: (name: string) => (/ffmpeg|edge|^py/.test(name) ? null : Bun.which(name)),
-      download: async () => archive,
-      speak: speaking([]),
+      which: (name: string) => (/ffmpeg|^py/.test(name) ? null : Bun.which(name)),
+      download: async (url: string) => (url.endsWith("ffmpeg.gz") ? archive : tts(url)),
     };
-    expect(await main(["make", await template(), out, "--voice", "ja-JP-KeitaNeural"], machine), output()).toBe(0);
+    expect(await main(["make", await template(), out, "--narrate"], machine), output()).toBe(0);
     expect(streams(out)).toContain("Audio:");
-    expect(filesUnder(machine.home)).toHaveLength(1);
+    expect(existsSync(join(machine.home, "ffmpeg"))).toBe(true);
+    expect(existsSync(join(machine.home, "tts"))).toBe(true);
   }, 600_000);
 
-  const refused = (out: string) => {
-    for (const word of ["音声サービスに接続できません", "hisho update", "--narrate"]) expect(output()).toContain(word);
-    expect(existsSync(out)).toBe(false);
-  };
-
-  test("HTTPS_PROXY があれば音声の接続に使う。つながらなければ理由と次の手を出して 2（無音の動画は出さない）", async () => {
-    // 接続先を 1 行受け取って切る、手元の偽のプロキシ（外へは出ない）
-    const asked: string[] = [];
-    const proxy = Bun.listen({
-      hostname: "127.0.0.1",
-      port: 0,
-      socket: {
-        data(socket, data) {
-          asked.push(data.toString().split("\r\n")[0]);
-          socket.end();
-        },
-      },
-    });
+  test("部品を取れなければ、理由・プロキシの指定・声なしの方法を出して 2（無音の動画は出さない）", async () => {
     const out = path("offline.mp4");
-    try {
-      const env = { ...process.env, HTTPS_PROXY: `http://127.0.0.1:${proxy.port}` };
-      expect(await main(["make", await template(), out, "--narrate"], { ...font, env }), output()).toBe(2);
-    } finally {
-      proxy.stop(true);
-    }
-    expect(asked[0]).toStartWith("CONNECT api.msedgeservices.com:443");
-    refused(out);
+    const machine = { ...voiced([]), download: async (): Promise<Buffer> => {
+      throw new Error("つながらない");
+    } };
+    expect(await main(["make", await template(), out, "--narrate"], machine)).toBe(2);
+    for (const word of ["つながらない", "HTTPS_PROXY", "--narrate"]) expect(output()).toContain(word);
+    expect(existsSync(out)).toBe(false);
   }, 120_000);
 
-  test("音声サービスが空の音しか返さなくても、無音の動画にせず 2", async () => {
+  test("読み上げが空の音しか返さなければ、無音の動画にせず 2", async () => {
     const out = path("empty.mp4");
-    expect(await main(["make", await template(), out, "--narrate"], { ...font, speak: async (_t: string, _v: string, file: string) => writeFileSync(file, "") })).toBe(2);
-    refused(out);
+    expect(await main(["make", await template(), out, "--narrate"], { ...voiced([]), speech: speaking([], 0) })).toBe(2);
+    expect(output()).toContain("声が作れません");
+    expect(existsSync(out)).toBe(false);
   }, 120_000);
 });

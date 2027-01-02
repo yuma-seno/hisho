@@ -130,11 +130,11 @@
   // The lines are drawn as subtitles, and are also what `video make --narrate` speaks.
   // Narration: [start on the animation timeline (seconds), text]. A line has to finish
   // before the next one starts, and `video check` measures it the way it was measured on
-  // ja-JP-NanamiNeural: 1.0s of silence (the voice puts ~0.2s before itself and ~0.9s
-  // after) + Japanese characters / 5.2 + Latin letters / 4.0. A 5-second window
-  // therefore holds about twenty characters, not the twenty-six a rate alone implies.
+  // Supertonic 3: about 1.2s of margin + Japanese characters / 6 + digits / 4 + Latin
+  // letters / 13 + 0.3s per pause inside the line. A 5-second window therefore holds
+  // about twenty-two characters, not the thirty a rate alone implies.
   const NARRATION = [
-    [0,    'Enterを押すと、画面は変わります。'],
+    [0,    'エンターキーを押すと、画面は変わります。'],
     [2.6,  'ブラウザは、まず一枚の要求を送ります。'],
     [5.6,  'サーバーは必要なデータをデータベースに問い合わせます。'],
     [8.8,  '返ってくるのは、完成したページではなく材料です。'],

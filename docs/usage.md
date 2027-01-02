@@ -27,7 +27,7 @@
 | `HISHO_CLAUDE`・`HISHO_CODEX`・`HISHO_AGY` | 実行体の場所（[runtimes.md](runtimes.md)） |
 | `HISHO_SOURCE` | 入れ役の取り先（古い版に戻すとき） |
 | `HISHO_FFMPEG` | `video` が使う ffmpeg の場所（指定すると取得しない） |
-| `HTTPS_PROXY` | プロキシの下で使うとき（ffmpeg の取得と、`video` の音声も） |
+| `HTTPS_PROXY` | プロキシの下で使うとき（`video` の ffmpeg と読み上げの部品の取得も） |
 | `HISHO_NO_TRAY` | タスクトレイのアイコンを出さない |
 | `CLOCK_HOME`・`CHAT_ARCHIVE_HOME`・`XDG_DATA_HOME` | データの置き場所（[customize.md](customize.md) の 8 章） |
 
@@ -63,7 +63,8 @@
 - **GitHub の Issue・PR を見張る**：道具 `github-watch` の `gh-watch` が、あなたのコメント・承認・マージを裏で待ち、変化をエージェントに返します。`gh` が要ります。`gh-watch` は、エージェントの会話の Bash の PATH にだけ入ります（自分のシェルの PATH には入りません）。
 - **資料の案を画像で見比べる**：道具 `render` の `render` が、この PC の HTML を指定した幅で撮って PNG にします。
 - **図で説明する**：同じ道具の `diagram` が、JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にします。問いのカードの画像にそのまま使えます。画面の見本・カード・比較表のように自分で HTML を書くものは `render` です。
-- **説明動画を作る**：同じ道具の `video` が、HTML の Canvas に描いた絵を mp4 か webm（50MB まで）にします。問いのカードの `html` の `video` にそのまま使えます。エージェントは、秘密情報・社外秘を含まなければ音声解説を付けます（コマンドに `--narrate` を指定しなければ、字幕の入った無音の動画です）。Chrome か Edge などのブラウザと日本語の書体が要ります（hisho は入れません）。ffmpeg は、PATH に使えるもの（libx264 と aac）が無ければ、入れるときか最初の書き出しで hisho が配布元から取得します（30MB ほど。家の `ffmpeg/`）。手元のものを使うなら `HISHO_FFMPEG` にその場所を指定します。声を付ける edge-tts の代わりの部品は内蔵で、Python は要りません。有無は `video doctor` で分かります（この道具を選んだエージェントに頼むと実行します）。**声を付けると、ナレーションの文章を外部（Microsoft の音声サービス）へ送るので、秘密の内容を読ませないでください。** このサービスは公式の API ではないため、使えなくなることがあります（そのときは `hisho update`）。
+- **説明動画を作る**：同じ道具の `video` が、HTML の Canvas に描いた絵を mp4 か webm（50MB まで）にします。問いのカードの `html` の `video` にそのまま使えます。エージェントは音声解説を付けます（コマンドに `--narrate` を指定しなければ、字幕の入った無音の動画です）。Chrome か Edge などのブラウザと日本語の書体が要ります（hisho は入れません）。ffmpeg は、PATH に使えるもの（libx264 と aac）が無ければ、入れるときか最初の書き出しで hisho が配布元から取得します（30MB ほど。家の `ffmpeg/`）。手元のものを使うなら `HISHO_FFMPEG` にその場所を指定します。有無は `video doctor` で分かります（この道具を選んだエージェントに頼むと実行します）。
+- **説明動画の声**：この PC の中で作り、ナレーションの文章は外へ送りません。部品（[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) と読み上げのモデル [Supertonic 3](https://huggingface.co/Supertone/supertonic-3)）は hisho に入れず、最初の `--narrate` が npm と Hugging Face から版と sha256 を固定して取得します（ダウンロード約 157MB、ディスク約 181MB。家の `tts/`。このときだけ通信が要ります）。モデルのライセンスは **OpenRAIL-M** で、OSS のライセンスではなく用途の制限があります。上のページで条件を確かめてください。声を付けた動画には、画面に「音声は合成です」が自動で入ります。
 - **思い出させる**：リマインド（`remind_*`）と休みの日（`offday_*`）は、サーバーが 1 分ごとに見て会話へ届けます。「30 分後に」「平日 9 時に」のような待つ合図も、ここで受けます。
 - **いろいろなアプリを見張る**：チャットの保存庫が、読む先の新着をこの PC の DB に貯め、サーバーが 1 分ごとに見て秘書に知らせます。読むだけで、送信・リアクション・既読は付けません。貯めた本文は外に送りません。読む先の足しかたは [customize.md](customize.md) の 6 章、最初にやること・異常の手順は [engine/lib/archive/README.md](../engine/lib/archive/README.md) です。
 

@@ -594,12 +594,14 @@ describe("runSetup：ffmpeg", () => {
       expect(files(s)).toEqual([]);
     });
   }
-  test("uninstall は、取得した ffmpeg の置き場所も消す", async () => {
+  test("uninstall は、取得した ffmpeg と読み上げの部品の置き場所も消す", async () => {
     const s = prepared();
     await s.install({ version: "0.5.0" });
+    mkdirSync(join(s.home, "tts", "supertonic"), { recursive: true });
     expect(existsSync(file(s))).toBe(true);
     const r = un.deleteCopies(s.home, { binDir: join(s.homedir, ".local", "bin") });
     expect(r.failed).toEqual([]);
     expect(existsSync(dir(s))).toBe(false);
+    expect(existsSync(join(s.home, "tts"))).toBe(false);
   });
 });
