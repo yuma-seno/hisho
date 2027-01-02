@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T06:35:05.644Z",
+  "generatedAt": "2027-01-02T06:37:31.143Z",
   "fullReadAt": "2027-01-02T06:05:52.804Z",
-  "runNumber": "1387",
+  "runNumber": "1388",
   "truncated": [],
   "issues": [
     {
@@ -36,8 +36,65 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T06:34:14Z",
+      "updatedAt": "2027-01-02T06:37:18Z",
       "prs": []
+    },
+    {
+      "number": 637,
+      "title": "問いのカードで動画説明（explainer-video）と修正内容の具体記述を確実に使うよう secretary.md と動画スキルを改訂する",
+      "url": "https://github.com/yuma-seno/hisho/issues/637",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-02T06:35:51Z",
+      "prs": [
+        {
+          "number": 638,
+          "title": "問いのカードで説明動画と修正内容の具体記述を必ず使うようにする",
+          "url": "https://github.com/yuma-seno/hisho/pull/638",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-02T06:35:47Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": {
+            "login": "yuma-seno",
+            "at": "2027-01-02T05:35:30Z"
+          },
+          "agent": "reviewer",
+          "issues": [
+            637
+          ]
+        }
+      ]
     },
     {
       "number": 640,
@@ -78,17 +135,18 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "SUCCESS",
+          "checks": "NONE",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-02T06:34:59Z",
+          "updatedAt": "2027-01-02T06:37:22Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "reviewer",
           "issues": [
             640
           ]
@@ -96,61 +154,26 @@
       ]
     },
     {
-      "number": 637,
-      "title": "問いのカードで動画説明（explainer-video）と修正内容の具体記述を確実に使うよう secretary.md と動画スキルを改訂する",
-      "url": "https://github.com/yuma-seno/hisho/issues/637",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
+      "number": 642,
+      "title": "説明動画を、冒頭でゴールを言い・現物を指差し・動画だけで選べるものにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/642",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
       },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
+      "commenters": [],
       "lastHumanComment": null,
-      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T05:34:05Z",
-      "prs": [
-        {
-          "number": 638,
-          "title": "問いのカードで説明動画と修正内容の具体記述を必ず使うようにする",
-          "url": "https://github.com/yuma-seno/hisho/pull/638",
-          "state": "OPEN",
-          "turnState": "running",
-          "draft": false,
-          "checks": "PENDING",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-02T06:21:35Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": {
-            "login": "yuma-seno",
-            "at": "2027-01-02T05:35:30Z"
-          },
-          "agent": "reviewer",
-          "issues": [
-            637
-          ]
-        }
-      ]
+      "updatedAt": "2027-01-02T06:36:17Z",
+      "prs": []
     },
     {
       "number": 563,
