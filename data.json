@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T05:05:52.115Z",
+  "generatedAt": "2027-01-02T05:15:57.321Z",
   "fullReadAt": "2027-01-02T05:04:03.181Z",
-  "runNumber": "1376",
+  "runNumber": "1377",
   "truncated": [],
   "issues": [
     {
@@ -43,11 +43,13 @@
           "title": "画面の移り方（URL・戻る・タブ・詳細）を作り直す (#633)",
           "url": "https://github.com/yuma-seno/hisho/pull/636",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
-          "labels": [],
-          "updatedAt": "2027-01-02T05:05:09Z",
+          "checks": "FAILURE",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-02T05:15:35Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
