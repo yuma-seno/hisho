@@ -37,8 +37,9 @@ What changed:
 hisho ported the skill from `src/content/skills/design/explainer-video/` of
 https://github.com/yuma-seno/atomaton. The scripts became the `video` command
 (`tools/render/src/video.ts`, `video-page.ts`). The template gained subtitles drawn
-from `NARRATION` and lost the frame counter, narration became opt-in, and WebM
-output was added.
+from `NARRATION` and lost the frame counter, narration became a flag (`--narrate`), and WebM
+output was added. The look was then replaced with a plain light one with minimal
+motion (no glow, particles or decorative background).
 
 ## `addsumtech/topic-to-video` — no code
 
