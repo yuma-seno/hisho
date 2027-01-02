@@ -129,7 +129,9 @@
   ];
   // The lines are drawn as subtitles, and are also what `video make --narrate` speaks.
   // Narration: [start on the animation timeline (seconds), text]. A line has to finish
-  // before the next one starts, and `video check` measures it the way it was measured on
+  // before the next one starts — except with --narrate, which refits the whole
+  // timeline to the spoken length (the page keeps drawing on this one; frames are
+  // sped up or slowed between line starts). Without a voice, `video check` measures it the way it was measured on
   // Supertonic 3: about 1.2s of margin + Japanese characters / 6 + digits / 4 + Latin
   // letters / 13 + 0.3s per pause inside the line. A 5-second window therefore holds
   // about twenty-two characters, not the thirty a rate alone implies.
@@ -147,15 +149,19 @@
     const at = seg => vis(t, seg.s, seg.e);
     const label = (str, y) => text(str, W / 2, y, C.text, `24px ${SANS}`, 'center', 'middle');
     const [, ask, query, reply, cached] = SEG;
-    const node = (n, name, active) => {
-      box(n.x, n.y, n.w, n.h, active ? C.accent : C.line);
-      text(name, n.x + n.w / 2, n.y + n.h / 2, C.text, `bold 26px ${SANS}`, 'center', 'middle');
-    };
+    // Only the node being talked about is enlarged and opaque; the rest is dimmed.
+    const node = (n, name, active) => withA(active ? 1 : 0.35, () => {
+      const g = active ? 8 : 0;
+      box(n.x - g, n.y - g, n.w + 2 * g, n.h + 2 * g, active ? C.accent : C.line);
+      text(name, n.x + n.w / 2, n.y + n.h / 2, C.text, `bold ${active ? 30 : 26}px ${SANS}`, 'center', 'middle');
+    });
+    // The request and the reply travel, rather than appearing already arrived.
+    const send = (from, to, seg) => arrow(from, 325, from + (to - from) * prog(t, seg.s, seg.s + 1.5), 325, C.accent);
     node(B, 'ブラウザ', segAt(t) === ask || segAt(t) === cached);
-    node(S, 'サーバー', segAt(t) === query || segAt(t) === reply);
-    withA(at(ask), () => { arrow(B.x + B.w + 16, 325, S.x - 16, 325, C.accent); label('ください（要求）', 295); });
+    if (t >= ask.s) node(S, 'サーバー', segAt(t) === query || segAt(t) === reply);
+    withA(at(ask), () => { send(B.x + B.w + 16, S.x - 16, ask); label('ください（要求）', 295); });
     withA(at(query), () => label('データベースに問い合わせる', 450));
-    withA(at(reply), () => { arrow(S.x - 16, 325, B.x + B.w + 16, 325, C.accent); label('ページの材料（HTML）', 295); });
+    withA(at(reply), () => { send(S.x - 16, B.x + B.w + 16, reply); label('ページの材料（HTML）', 295); });
     withA(vis(t, cached.s, cached.e + 0.4), () => label('2 回目：手元のキャッシュが答える', 450));
   }
 

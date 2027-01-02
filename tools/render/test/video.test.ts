@@ -10,6 +10,9 @@ import { deflateRawSync, gzipSync } from "node:zlib";
 import { readMedia } from "../../../engine/lib/core/card-media.ts";
 import type { TtsSources } from "../../../install/tts.ts";
 import { findBrowser } from "../src/cli.ts";
+import type { Meta } from "../src/video-page.ts";
+import { trimmed } from "../src/video-speech.ts";
+import { fitTimeline } from "../src/video-timeline.ts";
 import { main, type Machine } from "../src/video.ts";
 
 const SKILL_DIR = join(import.meta.dir, "..", "skills", "explainer-video");
@@ -410,6 +413,85 @@ describe("スキル", () => {
   });
 });
 
+describe("声の前後の無音を削る", () => {
+  const rate = 1000;
+  const sound = (head: number, voice: number, tail: number) => {
+    // 無音の部分にも、小さな雑音を入れる（完全な 0 だけを無音とみなす実装を通さない）
+    const samples = new Float32Array((head + voice + tail) * rate).fill(0.002);
+    samples.fill(0.5, head * rate, (head + voice) * rate);
+    return { samples, sampleRate: rate };
+  };
+  const seconds = (s: { samples: Float32Array }) => s.samples.length / rate;
+
+  test("先頭の無音は削り、末尾は 80〜120ms の余韻を残す", () => {
+    const cut = trimmed(sound(1, 2, 1));
+    const voiced = (v: number) => v > 0.1;
+    const head = cut.samples.findIndex(voiced) / rate;
+    const tail = (cut.samples.length - 1 - cut.samples.findLastIndex(voiced)) / rate;
+    expect(head).toBeLessThanOrEqual(0.05);
+    expect(tail).toBeGreaterThanOrEqual(0.08);
+    expect(tail).toBeLessThanOrEqual(0.12);
+  });
+  test("削る無音が無ければ声は欠けず、全部が無音なら長さ 0", () => {
+    expect(seconds(trimmed(sound(0, 2, 0)))).toBe(2);
+    expect(seconds(trimmed(sound(1, 0, 1)))).toBe(0);
+  });
+});
+
+describe("声の長さに合わせた時間割", () => {
+  // ひな形と同じ形：区切りの境目の 0.3 秒後に行が始まる。3 つ目の区切りには台詞がない
+  const meta: Meta = {
+    fps: 30,
+    width: 2,
+    height: 2,
+    scale: 2,
+    duration: 40,
+    frames: 1200,
+    narrationLead: 0.3,
+    narration: [0.3, 5.3, 10.3, 30.3].map((start) => ({ start, text: "" })),
+    segs: [
+      { s: 0, e: 5, cap: "" },
+      { s: 5, e: 10, cap: "" },
+      { s: 10, e: 15, cap: "" },
+      { s: 15, e: 20, cap: "" },
+    ],
+  };
+  const lengths = [2, 3.01, 1.5, 2.5];
+  const { starts, frames } = fitTimeline(meta, lengths);
+  // 聞こえる無音：前の声のファイルの終わりから次の声の始まりまでに、残した余韻（0.1 秒）と頭（0.03 秒）を足したもの
+  const heard = (i: number) => starts[i] - (starts[i - 1] + lengths[i - 1]) + 0.13;
+  // ページの seconds 秒を、最初に描くコマの秒。判定はひな形と同じ（コマ番号は切り捨て、誤差は許さない）
+  const firstShown = (order: number[], seconds: number) => order.findIndex((f) => Math.floor(f) / meta.fps >= seconds) / meta.fps;
+  const shownAt = (seconds: number) => firstShown(frames, seconds);
+
+  test("行の間は 0.3〜0.5 秒、区切りをまたぐと 0.5〜0.7 秒。台詞のない区切りがあっても長くならない", () => {
+    for (const [i, min, max] of [[1, 0.3, 0.5], [2, 0.5, 0.7], [3, 0.5, 0.7]]) {
+      expect(heard(i)).toBeGreaterThanOrEqual(min);
+      expect(heard(i)).toBeLessThanOrEqual(max);
+    }
+  });
+  test("冒頭と最後の余白は短く、総尺は声の長さで決まる", () => {
+    expect(starts[0]).toBeLessThanOrEqual(0.5);
+    const closing = frames.length / meta.fps - (starts.at(-1)! + lengths.at(-1)!);
+    expect(closing).toBeGreaterThan(0);
+    expect(closing).toBeLessThanOrEqual(0.7);
+  });
+  test("ページの字幕は、声が始まるコマで切り替わる", () => {
+    meta.narration.forEach((line, i) => expect(shownAt(line.start)).toBeCloseTo(starts[i], 9));
+    // 0.1 + 0.2 は 9 コマ目の秒（0.3）よりわずかに大きいので、ページが字幕を出すのは 10 コマ目
+    const rounded = fitTimeline({ ...meta, narration: [{ start: 0.1 + 0.2, text: "" }] }, [2]);
+    expect(firstShown(rounded.frames, 0.1 + 0.2)).toBeCloseTo(rounded.starts[0], 9);
+  });
+  test("区切りは、前の声の後、次の声の前に切り替わる。コマは戻らず、ページの外に出ない", () => {
+    // ページの 10 秒の境目は 2 行目と 3 行目の間、20 秒と 30 秒の境目は 3 行目と 4 行目の間
+    for (const [boundary, after] of [[10, 1], [20, 2], [30, 2]]) {
+      expect(shownAt(boundary)).toBeGreaterThan(starts[after] + lengths[after] - 0.1);
+      expect(shownAt(boundary)).toBeLessThan(starts[after + 1]);
+    }
+    expect(frames.every((f, n) => f >= (frames[n - 1] ?? 0) && f < meta.frames)).toBe(true);
+  });
+});
+
 // ここから実物。書体はこの試験の関心ではないので、あることにする
 const chrome = findBrowser({ platform: process.platform }).path;
 const ffmpeg = Bun.which("ffmpeg");
@@ -493,11 +575,13 @@ window.VIDEO_META = { fps: 10, width: 320, height: 180, scale: 1, duration: 1, f
     expect(existsSync(out)).toBe(false);
   }, 120_000);
 
-  // 0.5 秒の音を、モデルの代わりに作る
+  // 0.5 秒の声を、モデルの代わりに作る。実物と同じように、前後に長い無音（0.4 秒と 0.6 秒）を付ける
   type Said = { text: string; voice: number; lang: string };
   const speaking = (said: Said[], samples = 12_000) => () => (text: string, voice: number, lang: string) => {
     said.push({ text, voice, lang });
-    return { samples: new Float32Array(samples).map((_, i) => Math.sin(i / 10) / 2), sampleRate: 24_000 };
+    const sound = new Float32Array(samples ? 9_600 + samples + 14_400 : 0);
+    for (let i = 0; i < samples; i++) sound[9_600 + i] = Math.sin(i / 10) / 2;
+    return { samples: sound, sampleRate: 24_000 };
   };
   const voiced = (said: Said[], asked: string[] = []) => ({ ...font, home: newHome(), platform: "linux", arch: "x64", ttsSources: TTS, download: server(asked), speech: speaking(said) });
   // 全面が白で、ナレーションが 1 行のページ
@@ -531,6 +615,39 @@ window.VIDEO_META = { fps: 5, width: 640, height: 360, scale: 1, duration: 8, fr
     await acceptedByCard(out);
     expect(await main(["make", onePage("はい。"), path("again.mp4"), "--narrate"], machine), output()).toBe(0);
     expect(asked).toEqual(ALL_URLS);
+  }, 600_000);
+
+  test("声を付けると、尺は声に合わせて詰まり、長い無音は残らない。枠より長い行も書き出せる", async () => {
+    // 1 行目は枠が 10 秒（余る）、2 行目は枠が 0.2 秒（足りない）
+    const p = path("two.html");
+    writeFileSync(
+      p,
+      `<!doctype html><canvas id="stage" width="320" height="180"></canvas><script>
+// ページの 10.5 秒（2 行目の字幕が出るコマ）から白、それより前は黒
+window.renderFrame = (n) => { const x = document.getElementById("stage").getContext("2d"); x.fillStyle = n >= 105 ? "#fff" : "#000"; x.fillRect(0, 0, 320, 180); };
+window.VIDEO_META = { fps: 10, width: 320, height: 180, scale: 1, duration: 20, frames: 200, narration: [{ start: 0.5, text: "はい。" }, { start: 10.5, text: "はい。" }, { start: 10.7, text: "はい。" }], segs: [{ s: 0, e: 10, cap: "" }, { s: 10, e: 20, cap: "" }] };
+</script>`,
+    );
+    const out = path("fitted.mp4");
+    expect(await main(["make", p, out, "--narrate"], voiced([])), output()).toBe(0);
+    const found = real([ffmpeg!, "-hide_banner", "-i", out, "-af", "silencedetect=noise=-40dB:d=0.2", "-f", "null", "-"]).stderr;
+    const silences = [...found.matchAll(/silence_end: ([\d.]+) \| silence_duration: ([\d.]+)/g)].map((m) => ({ end: Number(m[1]), length: Number(m[2]) }));
+    for (const s of silences) expect(s.length).toBeLessThanOrEqual(0.75);
+    const [, minutes, seconds] = /Duration: \d+:(\d+):([\d.]+)/.exec(streams(out))!;
+    const total = Number(minutes) * 60 + Number(seconds);
+    expect(total).toBeGreaterThan(2.5);
+    expect(total).toBeLessThan(4);
+    // 冒頭と最後を除いた、声と声の間。区切りをまたぐ間と、区切りの中の間
+    const between = silences.filter((s) => s.end - s.length > 0.05 && s.end < total - 0.05);
+    expect(between).toHaveLength(2);
+    expect(between[0].length).toBeGreaterThanOrEqual(0.5);
+    expect(between[1].length).toBeGreaterThanOrEqual(0.3);
+    expect(between[1].length).toBeLessThanOrEqual(0.55);
+    // 絵は、2 行目の声が始まる所で黒から白に変わる（1 コマを 1 画素の明るさにして読む）
+    const pixels = Bun.spawnSync([ffmpeg!, "-loglevel", "error", "-i", out, "-vf", "crop=100:100:0:80,scale=1:1", "-f", "rawvideo", "-pix_fmt", "gray", "-"]).stdout;
+    const white = pixels.findIndex((v) => v > 128);
+    expect(white).toBeGreaterThan(0);
+    expect(Math.abs(white / 10 - between[0].end)).toBeLessThan(0.1);
   }, 600_000);
 
   test("声を付けた動画にだけ「音声は合成です」の表示が入る", async () => {

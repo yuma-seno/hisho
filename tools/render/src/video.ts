@@ -11,7 +11,8 @@ import * as stage from "../../../install/stage.cjs";
 import { fetchTts, TTS_SOURCES, ttsPaths, ttsReady, VOICE_COUNT, type TtsPaths, type TtsSources } from "../../../install/tts.ts";
 import { findBrowser } from "./cli.ts";
 import { CJK, japaneseFont, openPage, type Page } from "./video-page.ts";
-import { loadSpeech, spoken, wav, type Speak } from "./video-speech.ts";
+import { loadSpeech, spoken, trimmed, wav, type Sound, type Speak } from "./video-speech.ts";
+import { fitTimeline } from "./video-timeline.ts";
 
 export type Machine = {
   platform: string;
@@ -55,7 +56,7 @@ export const USAGE = `使い方:
   video init  <ページ.html>              ひな形を書き出す
   video check <ページ.html> [--preview <フォルダ>]
   video make  <ページ.html> <出力.mp4|.webm> [--narrate] [--voice <0〜9>]
-  ffmpeg は、PATH に無ければ初回の make が取得する（HISHO_FFMPEG で指定もできる）。--narrate はこの PC の中で声を作り、画面に「音声は合成です」を入れる（部品は初回の --narrate が取得する）`;
+  ffmpeg は、PATH に無ければ初回の make が取得する（HISHO_FFMPEG で指定もできる）。--narrate はこの PC の中で声を作り、声の長さに合わせて尺を詰め、画面に「音声は合成です」を入れる（部品は初回の --narrate が取得する）`;
 
 const MAX_BYTES = 50 * 1024 * 1024; // 問いのカードの video の上限（engine/lib/core/card-media.ts）
 const TEMPLATE = join(import.meta.dir, "..", "skills", "explainer-video", "template.html");
@@ -218,13 +219,23 @@ async function obtainSpeech(m: Machine): Promise<Speak> {
   }
 }
 
-// ナレーションを 1 行ずつ音にして、コマ数の長さの 1 本の音声にする ffmpeg の引数を返す。
-// amix で重ねず、無音と声を順につなぐ（amix は入力の数で音量を割り、止める指定は古い ffmpeg に無い）
-async function narrationArgs(m: Machine, voice: number, page: Page, work: string): Promise<{ inputs: string[]; filter: string }> {
-  const { narration, duration } = page.meta;
+// ナレーションを 1 行ずつ声にして、前後の無音を削る
+async function speakLines(m: Machine, voice: number, page: Page): Promise<Sound[]> {
+  const { narration } = page.meta;
   if (!narration.length) throw new Stop("ナレーションを頼まれましたが、ページの NARRATION が空です。");
   const speak = await obtainSpeech(m);
   const lang = narration.some((line) => line.text.match(CJK)) ? "ja" : "en";
+  return narration.map((line, i) => {
+    const sound = trimmed(speak(spoken(line.text), voice, lang));
+    // 空の音は、無音の動画にせず止まる
+    if (!sound.samples.length) throw new Stop(`${i + 1} 行目の声が作れませんでした。文を直してください。${withoutVoice}`);
+    return sound;
+  });
+}
+
+// 声を starts の秒に置いた、duration 秒の 1 本の音声にする ffmpeg の引数を返す。
+// amix で重ねず、無音と声を順につなぐ（amix は入力の数で音量を割り、止める指定は古い ffmpeg に無い）
+function narrationArgs(sounds: Sound[], starts: number[], duration: number, work: string): { inputs: string[]; filter: string } {
   const inputs: string[] = [];
   const filters: string[] = [];
   const parts: string[] = [];
@@ -234,21 +245,15 @@ async function narrationArgs(m: Machine, voice: number, page: Page, work: string
     filters.push(`aevalsrc=0:d=${seconds.toFixed(3)}:s=48000[${label}]`);
     parts.push(`[${label}]`);
   };
-  for (const [i, line] of narration.entries()) {
-    const sound = speak(spoken(line.text), voice, lang);
-    // 空の音は、無音の動画にせず止まる
-    if (!sound.samples.length) throw new Stop(`${i + 1} 行目の声が作れませんでした。文を直してください。${withoutVoice}`);
+  sounds.forEach((sound, i) => {
     const file = join(work, `line-${i + 1}.wav`);
     writeFileSync(file, wav(sound));
-    const length = sound.samples.length / sound.sampleRate;
-    const limit = narration[i + 1]?.start ?? duration;
-    if (line.start + length > limit) throw new Stop(`${i + 1} 行目の声が次の行か終わりを ${(line.start + length - limit).toFixed(2)} 秒越えます。短くするか、その SEG を長くしてください。`);
     inputs.push("-i", file);
-    silence(line.start - cursor, `gap${i}`);
+    silence(starts[i] - cursor, `gap${i}`);
     filters.push(`[${i + 1}:a]aformat=sample_rates=48000:channel_layouts=mono[voice${i}]`);
     parts.push(`[voice${i}]`);
-    cursor = line.start + length;
-  }
+    cursor = starts[i] + sound.samples.length / sound.sampleRate;
+  });
   silence(duration - cursor, "tail");
   filters.push(`${parts.join("")}concat=n=${parts.length}:v=0:a=1[a]`);
   return { inputs, filter: filters.join(";") };
@@ -270,11 +275,15 @@ async function make(m: Machine, path: string, out: string, narrate: boolean, voi
   const work = mkdtempSync(join(tmpdir(), "hisho-video-"));
   try {
     return await withPage(m, browser.path, path, narrate ? SYNTHETIC : undefined, async (page) => {
-      // 声を先に作る（行が収まらないなら、コマを描く前に分かる）
-      const audio = narrate ? await narrationArgs(m, Number(voice), page, work) : null;
-      await page.frames((index, jpeg) => writeFileSync(join(work, `${String(index + 1).padStart(6, "0")}.jpg`), jpeg));
+      // 声を先に作る（時間割は声の長さで決まる）
+      const { fps, frames } = page.meta;
+      const sounds = narrate ? await speakLines(m, Number(voice), page) : null;
+      const timeline = sounds && fitTimeline(page.meta, sounds.map((s) => s.samples.length / s.sampleRate));
+      const order = timeline ? timeline.frames : Array.from({ length: frames }, (_, i) => i);
+      const duration = timeline ? order.length / fps : page.meta.duration;
+      const audio = sounds && narrationArgs(sounds, timeline!.starts, duration, work);
+      await page.frames(order, (index, jpeg) => writeFileSync(join(work, `${String(index + 1).padStart(6, "0")}.jpg`), jpeg));
       const made = join(work, `out${extname(out).toLowerCase()}`);
-      const { fps, duration } = page.meta;
       const encoded = m.run([
         ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
         "-framerate", String(fps), "-i", join(work, "%06d.jpg"),

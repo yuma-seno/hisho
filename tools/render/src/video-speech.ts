@@ -8,6 +8,21 @@ export type Speak = (text: string, voice: number, lang: "ja" | "en") => Sound;
 // 桁区切りのカンマがあると読みが崩れる（「1,234万」）ので、声にする文章からだけ除く
 export const spoken = (text: string) => text.replace(/(?<=[0-9０-９])[,，](?=[0-9０-９]{3}(?![0-9０-９]))/g, "");
 
+// 切った後の声の前後に残す秒。末尾は、語尾がぶつ切れに聞こえないための余韻
+export const HEAD = 0.03;
+export const TAIL = 0.1;
+// これ以下の振幅は無音。Supertonic 3 の実測では、前後の無音（0.36〜0.63 秒）の長さは 0.005〜0.02 のどれでもほぼ同じ
+const QUIET = 0.01;
+
+// 前後の無音を削った音。全部が無音なら、長さ 0
+export function trimmed({ samples, sampleRate }: Sound): Sound {
+  const loud = (v: number) => Math.abs(v) > QUIET;
+  const first = samples.findIndex(loud);
+  if (first < 0) return { samples: samples.subarray(0, 0), sampleRate };
+  const from = Math.max(0, first - Math.round(HEAD * sampleRate));
+  return { samples: samples.subarray(from, samples.findLastIndex(loud) + 1 + Math.round(TAIL * sampleRate)), sampleRate };
+}
+
 // 16bit の mono の wav
 export function wav({ samples, sampleRate }: Sound): Buffer {
   const out = Buffer.alloc(44 + samples.length * 2);
