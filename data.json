@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T06:50:56.703Z",
+  "generatedAt": "2027-01-02T06:53:22.500Z",
   "fullReadAt": "2027-01-02T06:05:52.804Z",
+  "runNumber": "1391",
   "truncated": [],
   "issues": [
     {
@@ -41,9 +42,9 @@
           "state": "OPEN",
           "turnState": "open",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [],
-          "updatedAt": "2027-01-02T06:46:00Z",
+          "updatedAt": "2027-01-02T06:51:10Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -99,13 +100,14 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-02T06:50:01Z",
+          "updatedAt": "2027-01-02T06:52:33Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "reviewer",
           "issues": [
             639
           ]
@@ -162,9 +164,7 @@
       "url": "https://github.com/yuma-seno/hisho/issues/640",
       "state": "done",
       "subtreeState": "done",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
+      "labels": [],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
@@ -186,7 +186,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T06:50:28Z",
+      "updatedAt": "2027-01-02T06:50:57Z",
       "prs": [
         {
           "number": 641,
@@ -5039,6 +5039,24 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 645,
+      "title": "release: declare 0.14.5",
+      "url": "https://github.com/yuma-seno/hisho/pull/645",
+      "state": "OPEN",
+      "turnState": "open",
+      "draft": false,
+      "checks": "SUCCESS",
+      "labels": [],
+      "updatedAt": "2027-01-02T06:53:01Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
     {
       "number": 635,
       "title": "Take Atomaton v0.46.5 onto this tree",
