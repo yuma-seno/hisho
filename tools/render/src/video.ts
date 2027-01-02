@@ -1,24 +1,41 @@
 // HTML の Canvas に描いた説明動画を、mp4 か webm に書き出す。使い方は USAGE。
-// ブラウザ・ffmpeg・edge-tts は同梱せず、入れもしない。無ければ OS ごとの入れ方を出して 2 で終わる。道具は描き始める前にすべて確かめる。
+// ブラウザは同梱せず、入れもしない。無ければ OS ごとの入れ方を出して 2 で終わる。道具は描き始める前にすべて確かめる。
+// ffmpeg は PATH に使えるものが無ければ取得する（install/ffmpeg.ts）。声は内蔵の node-edge-tts が Microsoft の音声サービスに作らせる。
 // ffprobe は使わない（長さは `ffmpeg -i` で読める。要る道具を増やさない）。
 // ブラウザの探し方は render と同じ（findBrowser。HISHO_BROWSER も効く）。ページの描き方と時間割の検査は video-page.ts
-import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, join, resolve } from "node:path";
+import { EdgeTTS } from "node-edge-tts";
+import { encoderNames, fetchBuffer, fetchFfmpeg, FFMPEG_BUILDS, FFMPEG_INSTALL, ffmpegPath, usableForMp4, type FfmpegBuild } from "../../../install/ffmpeg.ts";
+import * as stage from "../../../install/stage.cjs";
 import { findBrowser } from "./cli.ts";
 import { CJK, japaneseFont, openPage, type Page } from "./video-page.ts";
 
 export type Machine = {
   platform: string;
+  arch: string;
+  home: string; // hisho の家。取得した ffmpeg を <home>/ffmpeg に置く
   env: Record<string, string | undefined>;
   exists: (path: string) => boolean; // ブラウザの置き場所を見る
   which: (name: string) => string | null;
   run: (cmd: string[]) => { code: number; stdout: string; stderr: string };
   japaneseFont: (browser: string) => Promise<boolean>; // ブラウザを起こせなければ投げる
+  download: (url: string) => Promise<Buffer>;
+  speak: (text: string, voice: string, file: string, proxy: string | undefined) => Promise<void>;
+  ffmpegBuilds?: Record<string, FfmpegBuild>; // 試験が取得元を差し替える
 };
 
-const REAL: Machine = {
+// 家。入れた写し（<家>/versions/<版>）から動いていれば、その家（--home で入れた家も同じ所を見る）
+function homeOf(env: Record<string, string | undefined>): string {
+  const root = realpathSync(resolve(import.meta.dir, "..", "..", ".."));
+  const versions = dirname(root);
+  return basename(versions) === "versions" && existsSync(join(root, ".complete")) ? dirname(versions) : stage.hishoHome(env);
+}
+
+const REAL: Omit<Machine, "home"> = {
   platform: process.platform,
+  arch: process.arch,
   env: process.env,
   exists: existsSync,
   which: (name) => Bun.which(name),
@@ -27,13 +44,19 @@ const REAL: Machine = {
     return { code: r.exitCode, stdout: r.stdout.toString(), stderr: r.stderr.toString() };
   },
   japaneseFont,
+  download: fetchBuffer,
+  speak: async (text, voice, file, proxy) => {
+    const tts = new EdgeTTS({ voice, lang: voice.slice(0, 5), outputFormat: "audio-24khz-48kbitrate-mono-mp3", proxy, timeout: 60_000 });
+    await tts.ttsPromise(text, file);
+  },
 };
 
 export const USAGE = `使い方:
   video doctor                          要る道具があるか調べる
   video init  <ページ.html>              ひな形を書き出す
   video check <ページ.html> [--preview <フォルダ>]
-  video make  <ページ.html> <出力.mp4|.webm> [--narrate] [--voice <edge-tts の声>]`;
+  video make  <ページ.html> <出力.mp4|.webm> [--narrate] [--voice <edge-tts の声>]
+  ffmpeg は、PATH に無ければ初回の make が取得する（HISHO_FFMPEG で指定もできる）。--narrate は文面を Microsoft の音声サービスに送る`;
 
 const MAX_BYTES = 50 * 1024 * 1024; // 問いのカードの video の上限（engine/lib/core/card-media.ts）
 const TEMPLATE = join(import.meta.dir, "..", "skills", "explainer-video", "template.html");
@@ -44,32 +67,45 @@ const FORMATS = {
 };
 type Format = (typeof FORMATS)[keyof typeof FORMATS];
 
-const FFMPEG_INSTALL: Record<string, string> = { win32: "winget install --id Gyan.FFmpeg -e", darwin: "brew install ffmpeg", linux: "sudo apt-get install ffmpeg" };
-const EDGE_INSTALL: Record<string, string> = { win32: "python -m pip install edge-tts", darwin: "pipx install edge-tts", linux: "pipx install edge-tts" };
-const installHint = (table: Record<string, string>, platform: string) => `入れ方：${table[platform] ?? table.linux}（入れた後は、端末と hisho を起動し直す）`;
-const ffmpegMissing = (platform: string) => `ffmpeg が見つかりません。${installHint(FFMPEG_INSTALL, platform)}`;
-const edgeMissing = (platform: string) => `edge-tts が見つかりません。${installHint(EDGE_INSTALL, platform)}`;
+const installHint = (platform: string) => `入れ方：${FFMPEG_INSTALL[platform] ?? FFMPEG_INSTALL.linux}（入れた後は、端末と hisho を起動し直す）`;
 
 // 失敗の理由。main が出して 2 で終わる
 class Stop extends Error {}
 
 const browserOf = (m: Machine) => findBrowser({ platform: m.platform, exists: m.exists, which: m.which }, m.env.HISHO_BROWSER);
 
-// ffmpeg にある エンコーダーの名前
-function encodersOf(m: Machine, ffmpeg: string): Set<string> {
-  const r = m.run([ffmpeg, "-hide_banner", "-encoders"]);
-  return new Set(r.stdout.split("\n").map((line) => line.trim().split(/\s+/)[1]));
+const encodersOf = (m: Machine, ffmpeg: string) => encoderNames(m.run([ffmpeg, "-hide_banner", "-encoders"]).stdout);
+
+// 使う ffmpeg。順は HISHO_FFMPEG の指定 → PATH の mp4 を書けるもの → 取得済み。どれも無ければ path が null（build があれば取得できる）
+type Ffmpeg = { path: string; source: "指定" | "PATH" | "取得分" } | { path: null; build: FfmpegBuild | undefined };
+function ffmpegOf(m: Machine): Ffmpeg {
+  const own = m.env.HISHO_FFMPEG;
+  if (own) {
+    // 指定が違うときに別の ffmpeg へ黙って替えない
+    if (!m.exists(own)) throw new Stop(`HISHO_FFMPEG の指す先がありません：${own}`);
+    return { path: own, source: "指定" };
+  }
+  const found = m.which("ffmpeg");
+  if (found && usableForMp4(m.run([found, "-hide_banner", "-encoders"]).stdout)) return { path: found, source: "PATH" };
+  const build = (m.ffmpegBuilds ?? FFMPEG_BUILDS)[`${m.platform}-${m.arch}`];
+  if (build) {
+    const cached = ffmpegPath(m.home, build, m.platform);
+    if (m.exists(cached)) return { path: cached, source: "取得分" };
+  }
+  return { path: null, build };
 }
 
-// edge-tts を起こすコマンド。pipx は edge-tts だけが PATH に出て、pip は python -m でしか起こせないことがある
-function edgeTtsOf(m: Machine): string[] | null {
-  const own = m.which("edge-tts");
-  const commands = own ? [[own]] : [];
-  for (const name of ["py", "python3", "python"]) {
-    const python = m.which(name);
-    if (python) commands.push([python, "-m", "edge_tts"]);
+// make が使う ffmpeg。無ければここで取得する
+async function obtainFfmpeg(m: Machine): Promise<string> {
+  const found = ffmpegOf(m);
+  if (found.path !== null) return found.path;
+  if (!found.build) throw new Stop(`ffmpeg が見つからず、この CPU（${m.platform}-${m.arch}）向けの取得元もありません。${installHint(m.platform)}`);
+  console.log(`ffmpeg を取得します（初回だけ）：${found.build.url}`);
+  try {
+    return await fetchFfmpeg(m.home, found.build, m.platform, m.download);
+  } catch (e) {
+    throw new Stop(`ffmpeg を取得できませんでした：${(e as Error).message}\nプロキシの下では HTTPS_PROXY を設定して、もう一度。手で入れた ffmpeg は PATH に置くか、HISHO_FFMPEG に指定します。${installHint(m.platform)}`);
   }
-  return commands.find((c) => m.run([...c, "--version"]).code === 0) ?? null;
 }
 
 async function doctor(m: Machine): Promise<number> {
@@ -95,23 +131,23 @@ async function doctor(m: Machine): Promise<number> {
     }
   }
 
-  const ffmpeg = m.which("ffmpeg");
-  if (!ffmpeg) ng("ffmpeg", ffmpegMissing(m.platform));
-  else {
-    ok("ffmpeg", ffmpeg);
-    const have = encodersOf(m, ffmpeg);
+  const ffmpeg = ffmpegOf(m);
+  if (ffmpeg.path === null) {
+    if (ffmpeg.build) console.log("· ffmpeg：未取得（最初の video make が取得する）");
+    else ng("ffmpeg", `PATH に無く、この CPU 向けの取得元もありません。${installHint(m.platform)}`);
+  } else {
+    ok("ffmpeg", `${ffmpeg.path}（${ffmpeg.source}）`);
+    const have = encodersOf(m, ffmpeg.path);
     for (const [ext, f] of Object.entries(FORMATS)) {
       for (const encoder of [f.video, f.audio]) {
         if (have.has(encoder)) ok(encoder, `${ext} の書き出しに使う`);
-        else if (ext === ".mp4") ng(encoder, `ffmpeg に無い。全部入りの ffmpeg を入れ直す。${installHint(FFMPEG_INSTALL, m.platform)}`);
+        else if (ext === ".mp4") ng(encoder, `ffmpeg に無い。全部入りの ffmpeg を入れ直す。${installHint(m.platform)}`);
         else console.log(`· ${encoder}（任意）：ffmpeg に無い。${ext} は書き出せない`);
       }
     }
   }
 
-  const edge = edgeTtsOf(m);
-  if (edge) ok("edge-tts（任意）", edge.join(" "));
-  else console.log(`· edge-tts（任意。ナレーションを付けるときだけ）：${edgeMissing(m.platform)}`);
+  ok("edge-tts", "内蔵（--narrate は Microsoft の音声サービスに接続する）");
   return failed ? 2 : 0;
 }
 
@@ -160,9 +196,23 @@ async function check(m: Machine, path: string, preview: string): Promise<number>
   });
 }
 
+// 1 行の声を作る。失敗や空の音は、無音の動画にせず止まる
+async function voiceLine(m: Machine, ffmpeg: string, text: string, voice: string, file: string): Promise<number> {
+  const refuse = (reason: string) =>
+    new Stop(`音声サービスに接続できません：${reason}\n通信とプロキシ（HTTPS_PROXY）を確かめ、直らなければ hisho update で新しい版にします。声なしでよければ --narrate（と --voice）を外してください。`);
+  try {
+    await m.speak(text, voice, file, m.env.HTTPS_PROXY ?? m.env.https_proxy);
+  } catch (e) {
+    throw refuse(e instanceof Error ? e.message : String(e)); // ライブラリは文字列で投げることがある
+  }
+  const found = m.run([ffmpeg, "-hide_banner", "-i", file]).stderr.match(/Duration: (\d+):(\d+):([\d.]+)/);
+  if (!found) throw refuse("音声が返らなかった");
+  return Number(found[1]) * 3600 + Number(found[2]) * 60 + Number(found[3]);
+}
+
 // ナレーションを 1 行ずつ音にして、コマ数の長さの 1 本の音声にする ffmpeg の引数を返す。
 // amix で重ねず、無音と声を順につなぐ（amix は入力の数で音量を割り、止める指定は古い ffmpeg に無い）
-function narrationArgs(m: Machine, ffmpeg: string, edge: string[], voice: string | undefined, page: Page, work: string): { inputs: string[]; filter: string } {
+async function narrationArgs(m: Machine, ffmpeg: string, voice: string | undefined, page: Page, work: string): Promise<{ inputs: string[]; filter: string }> {
   const { narration, duration } = page.meta;
   if (!narration.length) throw new Stop("ナレーションを頼まれましたが、ページの NARRATION が空です。");
   const speaker = voice ?? (narration.some((line) => line.text.match(CJK)) ? VOICES.cjk : VOICES.latin);
@@ -175,13 +225,9 @@ function narrationArgs(m: Machine, ffmpeg: string, edge: string[], voice: string
     filters.push(`aevalsrc=0:d=${seconds.toFixed(3)}:s=48000[${label}]`);
     parts.push(`[${label}]`);
   };
-  narration.forEach((line, i) => {
+  for (const [i, line] of narration.entries()) {
     const file = join(work, `line-${i + 1}.mp3`);
-    const spoken = m.run([...edge, "--voice", speaker, `--text=${line.text}`, "--write-media", file]);
-    if (spoken.code !== 0) throw new Stop(`edge-tts が ${i + 1} 行目で失敗しました（通信できるか確かめる）：${spoken.stderr.trim().split("\n").at(-1)}`);
-    const found = m.run([ffmpeg, "-hide_banner", "-i", file]).stderr.match(/Duration: (\d+):(\d+):([\d.]+)/);
-    if (!found) throw new Stop(`${i + 1} 行目の音の長さが読めません（edge-tts の出力が音声でない）`);
-    const length = Number(found[1]) * 3600 + Number(found[2]) * 60 + Number(found[3]);
+    const length = await voiceLine(m, ffmpeg, line.text, speaker, file);
     const limit = narration[i + 1]?.start ?? duration;
     if (line.start + length > limit) throw new Stop(`${i + 1} 行目の声が次の行か終わりを ${(line.start + length - limit).toFixed(2)} 秒越えます。短くするか、その SEG を長くしてください。`);
     inputs.push("-i", file);
@@ -189,7 +235,7 @@ function narrationArgs(m: Machine, ffmpeg: string, edge: string[], voice: string
     filters.push(`[${i + 1}:a]aformat=sample_rates=48000:channel_layouts=mono[voice${i}]`);
     parts.push(`[voice${i}]`);
     cursor = line.start + length;
-  });
+  }
   silence(duration - cursor, "tail");
   filters.push(`${parts.join("")}concat=n=${parts.length}:v=0:a=1[a]`);
   return { inputs, filter: filters.join(";") };
@@ -200,25 +246,18 @@ async function make(m: Machine, path: string, out: string, narrate: boolean, voi
   if (!format) throw new Stop(`出力は mp4 か webm にしてください（問いのカードの video が受け付ける形）：${out}`);
   requirePage(path);
 
-  const missing: string[] = [];
   const browser = browserOf(m);
-  if (browser.path === null) missing.push(browser.message);
-  const ffmpeg = m.which("ffmpeg");
-  if (!ffmpeg) missing.push(ffmpegMissing(m.platform));
-  else {
-    const have = encodersOf(m, ffmpeg);
-    const lacking = [format.video, ...(narrate ? [format.audio] : [])].filter((e) => !have.has(e));
-    if (lacking.length) missing.push(`ffmpeg にエンコーダー ${lacking.join("・")} がありません。全部入りの ffmpeg を入れ直してください。${installHint(FFMPEG_INSTALL, m.platform)}`);
-  }
-  const edge = narrate ? edgeTtsOf(m) : null;
-  if (narrate && !edge) missing.push(edgeMissing(m.platform));
-  if (browser.path === null || !ffmpeg || missing.length) throw new Stop(missing.join("\n"));
+  if (browser.path === null) throw new Stop(browser.message); // ブラウザが無いのに ffmpeg を取りに行かない
+  const ffmpeg = await obtainFfmpeg(m);
+  const have = encodersOf(m, ffmpeg);
+  const lacking = [format.video, ...(narrate ? [format.audio] : [])].filter((e) => !have.has(e));
+  if (lacking.length) throw new Stop(`ffmpeg にエンコーダー ${lacking.join("・")} がありません。全部入りの ffmpeg を入れ直してください。${installHint(m.platform)}`);
 
   const work = mkdtempSync(join(tmpdir(), "hisho-video-"));
   try {
     return await withPage(m, browser.path, path, async (page) => {
       // 声を先に作る（行が収まらないなら、コマを描く前に分かる）
-      const audio = edge ? narrationArgs(m, ffmpeg, edge, voice, page, work) : null;
+      const audio = narrate ? await narrationArgs(m, ffmpeg, voice, page, work) : null;
       await page.frames((index, jpeg) => writeFileSync(join(work, `${String(index + 1).padStart(6, "0")}.jpg`), jpeg));
       const made = join(work, `out${extname(out).toLowerCase()}`);
       const { fps, duration } = page.meta;
@@ -269,7 +308,8 @@ function command(args: string[], m: Machine): (() => number | Promise<number>) |
 
 // machine は実物との差分（試験が道具の有無を作る）。戻りは終了コード（0 できた・2 できない）
 export async function main(args: string[], machine: Partial<Machine> = {}): Promise<number> {
-  const run = command(args, { ...REAL, ...machine });
+  const env = machine.env ?? REAL.env;
+  const run = command(args, { ...REAL, home: machine.home ?? homeOf(env), ...machine });
   if (!run) {
     console.error(USAGE);
     return 2;

@@ -459,7 +459,7 @@ window.VIDEO_META = { fps: 10, width: 320, height: 180, scale: 1, duration: 1, f
     } finally {
       proxy.stop(true);
     }
-    expect(asked[0]).toStartWith("CONNECT speech.platform.bing.com:443");
+    expect(asked[0]).toStartWith("CONNECT api.msedgeservices.com:443");
     refused(out);
   }, 120_000);
 
