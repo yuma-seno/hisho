@@ -5566,7 +5566,10 @@
       "parentReadAt": "2027-01-02T04:04:34.921Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T04:46:58Z"
+      },
       "number": 633,
       "title": "仕事タブ・詳細画面・チャット間の画面遷移フローを全体から再設計して組み直す",
       "labels": [
