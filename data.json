@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T06:47:21.431Z",
+  "generatedAt": "2027-01-02T06:49:30.198Z",
   "fullReadAt": "2027-01-02T06:05:52.804Z",
   "runNumber": "1390",
   "truncated": [],
@@ -10,10 +10,10 @@
       "number": 640,
       "title": "保存庫の通知（archive: notify）で URL 誤爆・ボットの自動経過コメント・エージェント自身の gh 操作による無駄な即時起動をなくす",
       "url": "https://github.com/yuma-seno/hisho/issues/640",
-      "state": "running",
-      "subtreeState": "running",
+      "state": "needs",
+      "subtreeState": "needs",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
       "author": {
         "login": "yuma-seno",
@@ -36,7 +36,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T06:47:04Z",
+      "updatedAt": "2027-01-02T06:49:26Z",
       "prs": [
         {
           "number": 641,
@@ -153,9 +153,9 @@
           "state": "OPEN",
           "turnState": "open",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "FAILURE",
           "labels": [],
-          "updatedAt": "2027-01-02T06:42:40Z",
+          "updatedAt": "2027-01-02T06:47:37Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
