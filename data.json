@@ -1,67 +1,10 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T06:50:43.253Z",
+  "generatedAt": "2027-01-02T06:50:56.703Z",
   "fullReadAt": "2027-01-02T06:05:52.804Z",
   "truncated": [],
   "issues": [
-    {
-      "number": 640,
-      "title": "保存庫の通知（archive: notify）で URL 誤爆・ボットの自動経過コメント・エージェント自身の gh 操作による無駄な即時起動をなくす",
-      "url": "https://github.com/yuma-seno/hisho/issues/640",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-02T06:50:27Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-02T06:49:26Z",
-      "prs": [
-        {
-          "number": 641,
-          "title": "保存庫の知らせ：URL の中の名前では「すぐ」にしない",
-          "url": "https://github.com/yuma-seno/hisho/pull/641",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-02T06:44:45Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            640
-          ]
-        }
-      ]
-    },
     {
       "number": 642,
       "title": "説明動画を、冒頭でゴールを言い・現物を指差し・動画だけで選べるものにする",
@@ -212,6 +155,63 @@
       },
       "updatedAt": "2026-12-31T07:32:47Z",
       "prs": []
+    },
+    {
+      "number": 640,
+      "title": "保存庫の通知（archive: notify）で URL 誤爆・ボットの自動経過コメント・エージェント自身の gh 操作による無駄な即時起動をなくす",
+      "url": "https://github.com/yuma-seno/hisho/issues/640",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T06:50:27Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-02T06:50:28Z",
+      "prs": [
+        {
+          "number": 641,
+          "title": "保存庫の知らせ：URL の中の名前では「すぐ」にしない",
+          "url": "https://github.com/yuma-seno/hisho/pull/641",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-02T06:44:45Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            640
+          ]
+        }
+      ]
     },
     {
       "number": 637,
