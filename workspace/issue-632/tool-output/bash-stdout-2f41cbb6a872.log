@@ -1,0 +1,180 @@
+|---|---|
+| 最後の手順が最初に戻る | `cycle` |
+| 変化の前と後 | `before_after` |
+| 誰が誰に何を渡すか（担当ごとの行） | `swimlane` |
+| はい・いいえで先が変わる | `decision` |
+| 参加者どうしのやりとりが、時間の順に並ぶ | `sequence` |
+| 全体を部分に分ける | `tree` |
+| 数字が主役（率・倍率・件数） | `metrics` |
+
+迷ったら、図で言いたいことを 1 文で書き、その文が載る行を選ぶ。
+
+文章を枠に並べただけの画像（文字を画像にしただけのもの）は作らない。図にできる関係（循環・前後・受け渡し・分岐・順番・分解・量）が無いときは、画像にせず、比較表か文で出す。
+
+## 作り方
+
+```
+diagram <指定JSON> <出力PNG> [--scale <倍>]
+```
+
+- `diagram` は、この道具を選んだエージェントの Bash ツールの PATH に入る。
+- 指定と PNG は、自分の作業の置き場所に図ごとに 1 つずつ書く。秘書は `agents/secretary/work/figs/`：
+
+```
+diagram agents/secretary/work/figs/flow.json agents/secretary/work/figs/flow.png
+```
+
+- 倍の既定は `render` と同じ 1.5。幅は図の種類と要素の数が決めるので指定できない。
+
+## 渡し方
+
+- チャット：`![説明](agents/secretary/work/figs/flow.png)`（画面に出るのは、パスが `agents/secretary/` で始まるときだけ）。
+- 問いのカード：`html` に `<img data-shows="mockup" src="PNG のパス" alt="説明">` と書く。
+
+## 出す前に
+
+- 画像を開ける道具があれば、開いて目で確かめる（文字のはみ出し・重なり・矢印の向き）。開けなければ、確かめていないことを相手に伝える。
+- 枠の文言は短くする。長いと折り返して枠からはみ出す。1 つの図に入りきらなければ、要素を減らすか図を分ける。
+
+## 指定の書き方
+
+どの種類も `kind` が要る。`title` は上に出る見出し（無くてもよい）。
+
+### cycle
+
+`steps` は 2〜10 個。最後から最初へ矢印が戻る。
+
+```json
+{ "kind": "cycle", "title": "公開までの繰り返し", "steps": ["計画", "作る", "確かめる", "出す"] }
+```
+
+### before_after
+
+左に `before`、右に `after`。
+
+```json
+{ "kind": "before_after", "title": "作り直しの効果", "before": ["手で集める", "抜けが出る"], "after": ["自動で届く", "一覧で分かる"] }
+```
+
+### swimlane
+
+`lanes` が担当、`steps` の並びが順番。`lane` は `lanes` にある名前。
+
+```json
+{ "kind": "swimlane", "title": "申請の流れ", "lanes": ["依頼者", "承認者"],
+  "steps": [{ "lane": "依頼者", "text": "申請を送る" }, { "lane": "承認者", "text": "承認する" }] }
+```
+
+### decision
+
+`nodes`（`shape` は `box` か `diamond`。書かなければ `box`）と `edges`（`label` は無くてもよい）。上から下へ 1 段ずつ進む。段を飛び越す線と、前に戻る線は描けない（間の node を経由させる。戻る手順は `cycle`）。
+
+```json
+{ "kind": "decision", "title": "出すかどうか",
+  "nodes": [{ "id": "a", "text": "試験は通る?", "shape": "diamond" }, { "id": "y", "text": "出す" }, { "id": "n", "text": "直す" }],
+  "edges": [{ "from": "a", "to": "y", "label": "はい" }, { "from": "a", "to": "n", "label": "いいえ" }] }
+```
+
+### sequence
+
+`actors`（2 つ以上）と `messages`。上から下が時間の順。
+
+```json
+{ "kind": "sequence", "title": "一覧の取得", "actors": ["画面", "サーバー"],
+  "messages": [{ "from": "画面", "to": "サーバー", "text": "一覧を頼む" }, { "from": "サーバー", "to": "画面", "text": "結果を返す" }] }
+```
+
+### tree
+
+`root`（文字）と `children`。`children` はいくつでも入れ子にできる。
+
+```json
+{ "kind": "tree", "title": "仕事の分け方", "root": "新しい画面",
+  "children": [{ "text": "見た目" }, { "text": "データ", "children": [{ "text": "保存" }, { "text": "取得" }] }] }
+```
+
+### metrics
+
+`items` は 5 つまで。`value` も文字で書く。
+
+```json
+{ "kind": "metrics", "title": "今月の結果", "items": [{ "value": "42%", "label": "手戻りの削減" }, { "value": "3 件", "label": "未回答" }] }
+- ノードは 1 種類。`in`（親）と `after`（何の後か。親にも書ける）で木と順番を持つ。いちばん上が PJ に当たり、PJ のないものは「未整理」にまとまる。子を持つものが親（箱）。
+- 葉の `kind`：`decide`（決める）・`check`（確かめる）・`hand`（手を動かす）・`teach`（教える）はユーザーの番、`ai` は AI の作業、`wait` は返事待ちと、外の人や別の仕組みが進めている作業（`who` に相手・担当の名前が必須。`due` は次に様子を確かめる日）。葉には `priority`（0〜100 の整数）が必須。兄弟の順は `todo.json` のノードの配列の順で、一覧と図はこの順に並ぶ（図の同じ列の上下は、ELK の `semiInteractive` に順を渡して保つ。`public/js/views/flow-layout.js`）。担当（`who`）は図の箱に札で出し、親の箱には済んでいない葉の担当を並べる。ユーザーの葉は、自分か祖先に `quote`（元の言葉）か `link`（元の場所）が要る。
+- 状態は保存せず、ノードと回答から毎回計算する（`public/js/flow-logic.js` の `model`。検査の `checkNodes` も同じ）。
+- `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードは `{ html, options: [{value,label,desc}], recommend, fields }`（`node-types.ts`）。`html` は説明（自由な HTML。問いの要素 `desc-action` を 1 つ持つ）、`recommend` はおすすめの案の `value`。`decide` は `html`・`options`・`recommend` が必須。
+- 前の形のカード（固定の欄と `materials`）は、机を読むときに中身を失わず `html` に移す（`lib/core/card-upgrade.ts`）。前の形の入力は、今の形を案内して断る。
+- 変更は `node_edit`（道具）と画面の操作だけ。操作 `add`（`ref` で同じ呼び出しの中の仮の名前を付けられる）・`set`（渡した欄だけ変える。空文字で消す）・`done`・`drop`・`reopen`・`reask`（もう一度聞く）・`move`（並び替えと親の移動。`in` は移す先の親、`before` はその直前に置く兄弟）を順に全部当ててから、1 回だけ検査する。`set`・`done`・`drop`・`move` は `ids` でまとめて指せる。通るか、何も保存しないか（`node-edit.ts` の `editNodes`）。
+- ID は新しいものが `n1`…。前の版から移したものは `t12`・`s3` のまま。変化の記録は `changes.jsonl`（追記のみ。`audience`：`human`＝ユーザー向け、`agent`＝秘書の作業）。
+771:.desc:not(.card-desc) :where(p, ul, ol, div, table, pre, hr) { margin: 0; }
+772:.desc:not(.card-desc) > * + * { margin-top: 10px; }
+773:/* カードの説明（.card-desc）は書いた側の CSS が勝つように、土台の優先度を 0 にする */
+774::where(.card-desc) :where(p, ul, ol, div, table, pre, hr, h3, h4, figure, blockquote) { margin: 0; }
+775::where(.card-desc) > * + * { margin-top: 10px; }
+777:.desc .desc-action { padding: 1px 0 1px 12px; border-left: 3px solid var(--accent); color: var(--text); font-size: 15.5px; font-weight: 650; line-height: 1.55; }
+797:.desc .desc-flow { display: flex; flex-wrap: wrap; align-items: center; }
+798:.desc .desc-step { position: relative; padding: 1px 9px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text-2); font-size: 12.5px; line-height: 1.7; white-space: nowrap; }
+799:.desc .desc-step:not(:last-child) { margin-right: 26px; }
+800:.desc .desc-step:not(:last-child)::after { content: "→"; position: absolute; right: -22px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+801:.desc .desc-step.desc-em { border-color: var(--accent); color: var(--accent); font-weight: 650; }
+814:.desc .desc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+815:.desc .desc-grid .desc-card { padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+816:.desc .desc-grid img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 5px; }
+817:.desc .desc-grid b { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.5; }
+818:.desc .desc-grid .desc-muted { display: block; font-size: 11.5px; line-height: 1.5; }
+819:@container (max-width: 480px) { .desc .desc-grid { grid-template-columns: 1fr; } }
+820:@media (max-width: 480px) { .desc:not(.card-desc) .desc-grid { grid-template-columns: 1fr; } }
+826:/* ここから、カードの説明（card.html）だけの部品。Shadow DOM の中（views/card-desc.js）がこのファイルを読む */
+827:.desc .desc-callout { padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); }
+828:.desc .desc-callout.desc-note { background: var(--warn-soft); color: var(--text); }
+830:.card-desc { overflow-x: auto; overflow-wrap: anywhere; }
+831::where(.card-desc) h3 { font-size: 14.5px; }
+832::where(.card-desc) h4 { font-size: 13.5px; color: var(--text-2); }
+833::where(.card-desc) :where(ul, ol) { padding-left: 20px; }
+834::where(.card-desc) table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 12.5px; overflow-wrap: normal; }
+835::where(.card-desc) :where(th, td) { min-width: 4em; border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+836::where(.card-desc) pre { overflow-x: auto; }
+837::where(.card-desc) :where(img, video) { max-width: 100%; height: auto; }
+838::where(.card-desc) svg[viewBox] { max-width: 100%; height: auto; }
+engine/lib/core/desc-html.ts:2:// TODO の説明（body。説明の部品 style.css の .desc-* を書くのに要るタグと属性だけ）に使う。
+engine/lib/core/desc-html.ts:3:// script・on で始まる属性・style・色の直書き（fill・stroke・色の名前）は落とす。保存した todo.json の body は触らない。
+engine/lib/core/desc-html.ts:21:const DROP = new Set(["script", "style", "template", "iframe", "object", "embed", "noscript", "textarea", "title", "xmp", "plaintext", "math"]);
+engine/lib/core/desc-html.ts:22:// 通す属性：幾何と、線の太さ・破線・文字の寄せだけ。色（fill・stroke・style）はここにないので落ちる
+engine/lib/core/desc-html.ts:219:    .replace(/<svg\b[^<>]*>[\s\S]*?<\/svg>/gi, " ")
+agent-diff.ts
+agent-pj.ts
+agent-state.ts
+agent-types.ts
+answer.ts
+card-media.ts
+card-upgrade.ts
+chat-notice.ts
+chat-search.ts
+delivery-types.ts
+delivery.ts
+desc-html.ts
+desk-migrate.ts
+desk-place.ts
+desk-types.ts
+desk-view.ts
+desk.ts
+env.ts
+envelope.ts
+events.ts
+fileview.ts
+find-binary.ts
+form.ts
+item.ts
+node-edit.ts
+node-types.ts
+npm-shim.ts
+parts-sig.ts
+permission.ts
+ports.ts
+read-text.ts
+recovery.ts
+sections.ts
+tools.ts
+transcript.ts
+update.ts
+util.ts

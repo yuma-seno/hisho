@@ -1,0 +1,31 @@
+<style>
+.lead{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.box{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.box b{display:block;font-size:18px}
+.fig{margin:0}
+.fig svg{display:block;width:100%;max-width:440px;fill:var(--text);font-size:13px}
+.next{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+</style>
+<p class="desc-action">見積は 120 万円と 108 万円（10% 値引き）のどちらで出すか。</p>
+<div class="desc-callout"><b>おすすめは 108 万円</b><p>先方の予算 110 万円に収まり、先方が持ち帰らずに決められる見込みのため。代わりに利益が 12 万円減る。</p></div>
+<h3>前提</h3>
+<p>先方の田中さんから、在庫の画面の改修の見積を頼まれている。決まれば 12 月に着手する。</p>
+<div class="lead">
+  <div class="box">返事の期限<b>11/28（金）</b>過ぎると年内の着手が難しい</div>
+  <div class="box">作業の量<b>20 人日</b>画面 3 つの改修と試験。データ移行は含まない</div>
+  <div class="box">先方の予算<b>110 万円</b>11/20 の打ち合わせで聞いた額</div>
+</div>
+<h3>予算との差</h3>
+<figure class="fig"><svg viewBox="0 0 340 112" role="img" aria-label="120 万円は予算 110 万円を 10 万円超え、108 万円は 2 万円下回る">
+  <text x="0" y="36">120 万</text><rect x="56" y="22" width="240" height="20" style="fill:var(--warn)"/><text x="244" y="16">10 万超える</text>
+  <text x="0" y="76">108 万</text><rect x="56" y="62" width="216" height="20" style="fill:var(--accent)"/><text x="194" y="96">2 万の余り</text>
+  <line x1="276" y1="18" x2="276" y2="88" style="stroke:var(--text);stroke-width:2;stroke-dasharray:4 3"/><text x="248" y="110">予算 110 万</text>
+</svg></figure>
+<h3>出したあとの流れ</h3>
+<div class="next">
+  <div class="box" data-option="list"><b>120 万円</b><ol><li>先方が社内に持ち帰る</li><li>追加の承認か、値下げの相談</li><li><span class="desc-note">着手が年明けにずれうる</span></li></ol></div>
+  <div class="box" data-option="discount"><b>108 万円</b><ol><li>予算内なので担当者が決められる</li><li>12 月に着手</li><li><span class="desc-note">次の見積でも値引きを求められうる</span></li></ol></div>
+</div>
+<table><tr><th></th><th data-option="list">120 万円</th><th data-option="discount">108 万円</th></tr><tr><th>利益</th><td><span class="desc-ok">○</span> 工数どおり</td><td><span class="desc-muted">△</span> 12 万円減る</td></tr><tr><th>年内の着手</th><td><span class="desc-muted">△</span> ずれうる</td><td><span class="desc-ok">○</span> できる見込み</td></tr></table>
+<p><span class="desc-tag">未確認</span> 値引きの社内の上限。108 万円を選んだら、送る前に確かめる。</p>
+<details><summary>これまでの経緯</summary><p>11/20 の打ち合わせで予算を聞いた。11/25 に田中さんから、11/28 までに金額がほしいと依頼が来た。返事を待つ間に、両方の見積書を下書きしておく。</p></details>

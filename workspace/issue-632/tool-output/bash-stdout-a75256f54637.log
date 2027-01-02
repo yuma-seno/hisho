@@ -1,0 +1,274 @@
+---
+name: diagram
+description: 関係の図（循環する手順・変化の前後・担当の受け渡し・条件分岐・時系列のやりとり・全体の分解・大きな数字）を PNG にするときの手順。形を図で説明したいとき、問いのカードやチャットに図解の画像を付けたいときに使う。JSON の指定を書けば配置は道具が決める。コマンドは diagram。画面の見本・カード・比較表の画像は render を使う。
+---
+
+# 関係の図を JSON の指定から作る
+
+図の指定（JSON）を書くと、`diagram` が PNG にする。座標は書かない。配置は図の種類が決める。
+
+## render との使い分け
+
+| 見せたいもの | 使うもの |
+|---|---|
+| 下の表の 7 種類に当てはまる関係の図 | `diagram`（このスキル） |
+| 画面・設定の見た目、書き方の見本、カード、比較表、7 種類に当てはまらない図 | `render`（自分で HTML を書く。`render:render` のスキル） |
+
+## 種類は「関係」で選ぶ
+
+| 説明したい関係 | `kind` |
+|---|---|
+| 最後の手順が最初に戻る | `cycle` |
+| 変化の前と後 | `before_after` |
+| 誰が誰に何を渡すか（担当ごとの行） | `swimlane` |
+| はい・いいえで先が変わる | `decision` |
+| 参加者どうしのやりとりが、時間の順に並ぶ | `sequence` |
+| 全体を部分に分ける | `tree` |
+| 数字が主役（率・倍率・件数） | `metrics` |
+
+迷ったら、図で言いたいことを 1 文で書き、その文が載る行を選ぶ。
+
+文章を枠に並べただけの画像（文字を画像にしただけのもの）は作らない。図にできる関係（循環・前後・受け渡し・分岐・順番・分解・量）が無いときは、画像にせず、比較表か文で出す。
+
+## 作り方
+
+```
+diagram <指定JSON> <出力PNG> [--scale <倍>]
+```
+
+- `diagram` は、この道具を選んだエージェントの Bash ツールの PATH に入る。
+- 指定と PNG は、自分の作業の置き場所に図ごとに 1 つずつ書く。秘書は `agents/secretary/work/figs/`：
+
+```
+diagram agents/secretary/work/figs/flow.json agents/secretary/work/figs/flow.png
+```
+
+- 倍の既定は `render` と同じ 1.5。幅は図の種類と要素の数が決めるので指定できない。
+
+## 渡し方
+
+- チャット：`![説明](agents/secretary/work/figs/flow.png)`（画面に出るのは、パスが `agents/secretary/` で始まるときだけ）。
+- 問いのカード：`html` に `<img data-shows="mockup" src="PNG のパス" alt="説明">` と書く。
+
+## 出す前に
+
+- 画像を開ける道具があれば、開いて目で確かめる（文字のはみ出し・重なり・矢印の向き）。開けなければ、確かめていないことを相手に伝える。
+- 枠の文言は短くする。長いと折り返して枠からはみ出す。1 つの図に入りきらなければ、要素を減らすか図を分ける。
+
+## 指定の書き方
+
+どの種類も `kind` が要る。`title` は上に出る見出し（無くてもよい）。
+
+### cycle
+
+`steps` は 2〜10 個。最後から最初へ矢印が戻る。
+
+```json
+{ "kind": "cycle", "title": "公開までの繰り返し", "steps": ["計画", "作る", "確かめる", "出す"] }
+```
+
+### before_after
+
+左に `before`、右に `after`。
+
+```json
+{ "kind": "before_after", "title": "作り直しの効果", "before": ["手で集める", "抜けが出る"], "after": ["自動で届く", "一覧で分かる"] }
+```
+
+### swimlane
+
+`lanes` が担当、`steps` の並びが順番。`lane` は `lanes` にある名前。
+
+```json
+{ "kind": "swimlane", "title": "申請の流れ", "lanes": ["依頼者", "承認者"],
+  "steps": [{ "lane": "依頼者", "text": "申請を送る" }, { "lane": "承認者", "text": "承認する" }] }
+```
+
+### decision
+
+`nodes`（`shape` は `box` か `diamond`。書かなければ `box`）と `edges`（`label` は無くてもよい）。上から下へ 1 段ずつ進む。段を飛び越す線と、前に戻る線は描けない（間の node を経由させる。戻る手順は `cycle`）。
+
+```json
+{ "kind": "decision", "title": "出すかどうか",
+  "nodes": [{ "id": "a", "text": "試験は通る?", "shape": "diamond" }, { "id": "y", "text": "出す" }, { "id": "n", "text": "直す" }],
+  "edges": [{ "from": "a", "to": "y", "label": "はい" }, { "from": "a", "to": "n", "label": "いいえ" }] }
+```
+
+### sequence
+
+`actors`（2 つ以上）と `messages`。上から下が時間の順。
+
+```json
+{ "kind": "sequence", "title": "一覧の取得", "actors": ["画面", "サーバー"],
+  "messages": [{ "from": "画面", "to": "サーバー", "text": "一覧を頼む" }, { "from": "サーバー", "to": "画面", "text": "結果を返す" }] }
+```
+
+### tree
+
+`root`（文字）と `children`。`children` はいくつでも入れ子にできる。
+
+```json
+{ "kind": "tree", "title": "仕事の分け方", "root": "新しい画面",
+  "children": [{ "text": "見た目" }, { "text": "データ", "children": [{ "text": "保存" }, { "text": "取得" }] }] }
+```
+
+### metrics
+
+`items` は 5 つまで。`value` も文字で書く。
+
+```json
+{ "kind": "metrics", "title": "今月の結果", "items": [{ "value": "42%", "label": "手戻りの削減" }, { "value": "3 件", "label": "未回答" }] }
+```
+
+## 撮れなかったとき
+
+終了コードが 0 でなければ撮れていない。標準エラーに理由が出る（指定の誤りは、どの欄か）。指定は直して撮り直す。ブラウザが無いなど直せないときは、黙って省かず、理由を添えて mermaid か文で伝える。
+
+## もと
+
+図の考え方と描き方の設計は Paldom/diagram-skills（MIT License, Copyright (c) 2026 Paldom）が元。許諾の全文は、このスキルの `LICENSE.txt`。
+---
+name: explainer-video
+description: 仕組み・流れ・前後の違いを、15〜90 秒の説明動画（mp4 か webm。video）にするときの手順。問いのカードの video に付ける動画を作るとき、止まった図では動きや順番が伝わらないときに使う。コマンドは video。1 枚の図で足りるなら diagram、画面の見本は render。
+---
+
+# 説明動画を作る
+
+1 つの HTML が Canvas に全部のコマを描き、`video` が mp4 か webm にする。画像や映像の素材は使わない。コードで描けないものは見せない。
+ナレーションの行は、画面の下に字幕として出る。指定しなければ無音の動画になる。
+
+## 手順
+
+作業の場所は `agents/secretary/work/videos/<名前>/`（秘書以外は自分の `agents/<名前>/work/videos/<名前>/`）。
+
+```
+video doctor
+video init  agents/secretary/work/videos/名前/page.html
+video check agents/secretary/work/videos/名前/page.html
+video make  agents/secretary/work/videos/名前/page.html agents/secretary/work/videos/名前/名前.mp4
+```
+
+1. `video doctor`：ブラウザ・ffmpeg・日本語の書体・edge-tts の有無と入れ方が出る。足りないものは勝手に入れず、出た 1 行を人に伝える。
+2. 「見終わった人が何に答えられるか」を 1 文で決める。それに効かない区切りは削る。
+3. ナレーション（字幕）の行を、絵より先に書く。1 行に 1 つのこと。
+4. `video init` でひな形を書き出し、CONTENT の部分を書き換える。あるファイルは上書きしない。
+5. `video check` が通るまで直す。
+6. **絵を見る。** ページの隣の `preview/sheet.png`（全体）と、直した所の `preview/seg-*.png` を読む。文字の重なり・はみ出し・字幕と絵のぶつかりは、`check` には分からない。見ていない動画は出さない。
+7. `video make` で書き出す。
+
+## 構成
+
+| 区切り | 30 秒 | 60 秒 | 役目 |
+| --- | --- | --- | --- |
+| つかみ | 0–5 | 0–9 | 意外な事実か問い |
+| つまずき | 5–11 | 9–17 | 素直な答えではなぜ駄目か |
+| しくみ | 11–20 | 17–38 | どう動くか、なぜそうなるか |
+| 限り | 20–25 | 38–48 | 当てはまらない場合 |
+| 持ち帰り | 25–30 | 48–60 | 次にどうするか |
+
+画面に出す数字・版・値段は、実際に動かした結果か公式の資料から取る。測っていないものには「例」と書く。`check` は事実を確かめない。
+
+## ページの決まり
+
+ひな形の見た目は変えてよい。図の形は話に合わせる。次だけは守る。
+
+- `<canvas id="stage">` に描く。幅と高さは偶数。
+- `window.renderFrame(n)` の絵は、コマ番号 `n` だけで決める（`Date.now()`・`Math.random()` を使わない）。
+- `window.VIDEO_META` に `fps`・`width`・`height`・`scale`・`duration`・`frames`・`narration`（実際の秒）・`segs` を持つ。
+- `?capture=1` なら、コマ 0 を描いて止まる。
+- `SEG` は隙間なく並べ、`NARRATION` の各行は説明する区切りの中で始める。字幕はひな形の `subtitle` が描くので、消さない。絵は y=600 より上に置く（その下は字幕の場所）。
+
+長さ：日本語は毎秒約 5.2 字で、行ごとに約 1 秒の余白が要る。5 秒の区切りなら約 20 字。長い行は `check` が落とす。
+
+## ナレーション（任意）
+
+声が要ると言われたときだけ `--narrate` を付ける。声を選ぶなら `--voice ja-JP-KeitaNeural`（既定は日本語が `ja-JP-NanamiNeural`、英語が `en-US-AriaNeural`）。
+
+**edge-tts は、ナレーションの文章を外部（Microsoft の音声サービス）へ送る。秘密の内容（鍵・個人の情報・社外に出せない資料の中身）を読ませない。** その場合は無音（字幕だけ）で作る。
+
+edge-tts が無いのに `--narrate` を付けると、入れ方を出して止まる。黙って無音にしたものは出さない。
+base/common/AGENTS.md:7:- **秘書**（`secretary`）：ユーザーの窓口。ユーザーとのやりとりは **チャット**（秘書とユーザーの 1 本）と **仕事の図** で行う（仕事の図はやることを 1 本の木にしたもので、秘書だけが道具で書く。ユーザーの番のものは問いのカードなどで答える）。エージェントを作る・しまう。ユーザーの直しを 1 行にしてメモ係に送る（メモ係が `shared/memory/` を
+base/common/AGENTS.md:18:  - `decision`：ユーザーの判断が要る（`cardPath` に問いのカードの JSON。書ける形は道具が検査して断る）。
+base/common/AGENTS.md:95:- 秘書もエージェントも作業者で、決めるのはユーザー。頼まれていないもの（設定・ルール・機能・文面の項目など）を独断で足さない。ほかに揃える・あったほうがよい、は足す理由にならない。足したほうがよいと思ったら、足さずに提案として秘書に伝える（秘書なら問いのカードでユーザーに）。
+base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md:71:- 時間のかかる仕事は、段（例：設計・見直し・実装）を決めて、段が進むたびに一言返すよう頼む（秘書が止まりに気づけるように）。返ってきた途中経過は秘書が把握するだけで、途中経過はチャットに書かない。終わったら知らせ（ノードの通知で伝わることは重ねない）、ユーザーの判断が要るときは問いのカードで聞く。
+base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:21:| D | `平日 07:00` | `仕組みとエージェントの動きの見直し：エージェントの動き（使用量の多さ、止まり・同じ失敗の繰り返し、定義と実際の動きのずれ、名前・モデル・effort の合わなさ、要らなくなった係）と、仕組み（サーバー・道具・決まり）の使いにくさを見る。会話のログは重いので、常設
+base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:43:済んでいない葉を**全部、1 件ずつ**、「今、誰の番か。残りは何か。誰が、いつまでにするか」に答えられるかで見る（答えを会話に書き出してから次へ進む）。違っていれば直す（外の人が返したのに `wait` のままなら `done` にする。ユーザーのすることでない人の葉は `ai` にする。`wait
+base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md:36:- 選んで答える問い（つなぐ・入れるかどうかなど）は、チャットに並べず、`decide` のノードの問いのカードで出す（秘書の定義の「チャット」）。
+base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md:48:5. 日本語の推敲（プラグイン yomiyasu：AI が書いた日本語を、意味を変えずに読みやすく直す）：入れることを勧める。すでに入っていれば聞かない。入れるかは問いのカードで聞き、承認されたら秘書の側が入れる（`ai` のノード）。入っているかの確かめ方と入れ方は、入口のファイルの対応表にある
+base/claude-code/plugins/hisho-secretary/skills/scheduling/SKILL.md:24:- 予定表の会議を動かすのは主催者の操作。ユーザーが主催なら、動かす内容を問いのカードで承認してもらい、秘書の側が操作する。ユーザーがもう自分で動かしていたら、確かめて閉じる。
+base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:80:## 5. 問いのカードに載せる
+base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:82:4 案は `decide` のノードの問いのカードにする。案は 4 つ（カードの上限）、おすすめは 1 つ。各案の 1 ページ目の画像（机に写される）、良い点と危うさ、4案のタブへのリンクは、説明の `html` に置く。
+base/claude-code/plugins/hisho/skills/writing/SKILL.md:22:- ユーザーへの質問（判断）はカードにする：問い、判断に要る前提のすべて（何が変わったか・限界・なぜ判断が要るか）、案ごとの良い点と危うさ、おすすめ 1 つ（理由を 1 文）を、開いてすぐ決められる順に書く。返事を待つ間に続けることも書く。秘書は問いのカードにし、ほかのエージェントは `report` の `decisio
+
+送信はエンジンの機能ではなく、文面の決まりで動く。承認と道具の決まりは `base/common/AGENTS.md` の「承認と外向きの操作」、秘書の手順は `base/common/secretary.md` の「外へ送るもの」にある。承認は `decide` のカードで取り（`html` の `<blockquote>` に文面の全文を載せ、送り先を添える。改行は `<br>`）、送るのは秘書の側で、道具が無ければ作ってつなぐ。保存庫（受信機）は読むだけで、送信には使わない。
+
+### 仕事の図（`todo.json`、`version: 4`）
+
+- ノードは 1 種類。`in`（親）と `after`（何の後か。親にも書ける）で木と順番を持つ。いちばん上が PJ に当たり、PJ のないものは「未整理」にまとまる。子を持つものが親（箱）。
+- 葉の `kind`：`decide`（決める）・`check`（確かめる）・`hand`（手を動かす）・`teach`（教える）はユーザーの番、`ai` は AI の作業、`wait` は返事待ちと、外の人や別の仕組みが進めている作業（`who` に相手・担当の名前が必須。`due` は次に様子を確かめる日）。葉には `priority`（0〜100 の整数）が必須。兄弟の順は `todo.json` のノードの配列の順で、一覧と図はこの順に並ぶ（図の同じ列の上下は、ELK の `semiInteractive` に順を渡して保つ。`public/js/views/flow-layout.js`）。担当（`who`）は図の箱に札で出し、親の箱には済んでいない葉の担当を並べる。ユーザーの葉は、自分か祖先に `quote`（元の言葉）か `link`（元の場所）が要る。
+- 状態は保存せず、ノードと回答から毎回計算する（`public/js/flow-logic.js` の `model`。検査の `checkNodes` も同じ）。
+- `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードは `{ html, options: [{value,label,desc}], recommend, fields }`（`node-types.ts`）。`html` は説明（自由な HTML。問いの要素 `desc-action` を 1 つ持つ）、`recommend` はおすすめの案の `value`。`decide` は `html`・`options`・`recommend` が必須。
+- 前の形のカード（固定の欄と `materials`）は、机を読むときに中身を失わず `html` に移す（`lib/core/card-upgrade.ts`）。前の形の入力は、今の形を案内して断る。
+- 変更は `node_edit`（道具）と画面の操作だけ。操作 `add`（`ref` で同じ呼び出しの中の仮の名前を付けられる）・`set`（渡した欄だけ変える。空文字で消す）・`done`・`drop`・`reopen`・`reask`（もう一度聞く）・`move`（並び替えと親の移動。`in` は移す先の親、`before` はその直前に置く兄弟）を順に全部当ててから、1 回だけ検査する。`set`・`done`・`drop`・`move` は `ids` でまとめて指せる。通るか、何も保存しないか（`node-edit.ts` の `editNodes`）。
+- ID は新しいものが `n1`…。前の版から移したものは `t12`・`s3` のまま。変化の記録は `changes.jsonl`（追記のみ。`audience`：`human`＝ユーザー向け、`agent`＝秘書の作業）。
+
+### チャット（`chat.jsonl`、追記のみ）
+
+- 1 行 1 件：メッセージ（`msg`）と付け先の置き直し（`tag`）。ユーザーの送信は `nonce` で重複を捨てる。
+- メッセージの付け先 `todos`（ノードの ID。多対多）は、秘書が付ける（`chat_post` の `todos`・`chat_tag`）ほか、`node_edit` の `add`・`set` で `link` にメッセージ（`m12`・`#/chat/m12`）を書くとサーバーがそのノードを足す（`desk.ts` の `edit`。今の付け先は残し、重ねず、ないメッセージは飛ばす）。`chat_tag` は 1 通の置き換え、または `to` までの範囲への追加。範囲に外のメッセージがあれば 1 通も書かず断る。
+- ユーザーの送信が持つもの：付け先 `todo`（ノード。ないものは断る）、送り元の欄 `quoteTodo`（画面の札。秘書の道具からは付かない）、引用 `replyTo`（元のメッセージ。ないときは断り、何も保存しない）。
+- 秘書の返事の案 `suggestions`（0〜3 件）は、画面でボタンになり、押すとその文がそのメッセージへの引用として送られる。使うのは選択を求めない返信の案だけで、選んでもらうときはノードの問いのカードで出す。
+- 秘書へ届く形（`core/chat-notice.ts`）：本文、空行、`ID:m156`、あるときだけ `Quote: m111`・`To-dos: n12`。カードの回答では、ノードを AI 作業中に変えたことと、チャットで返事が要らないことを書く。返事の書き方のような毎回同じ説明は添えない（`base/common/` の指示にある）。
+- `chat_read`・`node_list`・`node_read` は 1 回 8,000 字まで。続きは `before`／`after`／`from`／`offset` で読む（返り値は会話に残るので、大きくしない）。
+engine/test/node-helpers.ts:14:// 問いのカード（今の形）。問いは class="desc-action" の要素、説明は html の中に書く
+engine/test/template.test.ts:259:    for (const s of ["### 外へ送るもの", "問いのカードで送るか・直すかを聞く", "承認された文面と送り先をそのまま渡し", "`reask` を同じ `node_edit` で行う"]) expect(secretary, s).toContain(s);
+engine/test/todo-body-html.test.ts:227:  test("指示に書いた問いのカードの見本は、そのまま検査を通る", () => {
+engine/lib/core/chat-notice.ts:8://   このノードを人待ち（あなたの番）から AI 作業中に変えた   問いのカードなど、回答欄からの回答のときだけ
+engine/lib/core/tools.ts:231:    "秘書に報告する（秘書宛ては send ではなくこれ）。kind：done＝終わった／blocked＝止まった（waitingFor：何を待つか）／decision＝ユーザーの判断が要る（cardPath：問いのカードの JSON。形は { html, options: [{value,label,desc}], recommend
+engine/lib/core/tools.ts:260:        ...section("問いのカード", a.cardPath),
+engine/lib/core/tools.ts:348:      "ユーザーへのメッセージを書く（返事・連絡・相談・報告。会話に書いた文はユーザーに見えない）。1 メッセージ 1 議題。todos には、その話の付け先（ノード）を付ける。付けるのは、そのノードの中身に触れたメッセージだけで、付け先の無い話・その場で済む問答は todos: []（手近なノードに寄せない）。どの話かは todos
+docs/usage.md:64:- **図で説明する**：同じ道具の `diagram` が、JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にします。問いのカードの画像にそのまま使えます。画面の見本・カード・比較表のように自分で HTML を書くものは `render` です。
+docs/usage.md:65:- **説明動画を作る**：同じ道具の `video` が、HTML の Canvas に描いた絵を mp4 か webm（50MB まで）にします。問いのカードの `html` の `video` にそのまま使えます。指定しなければ字幕の入った無音の動画です。Chrome か Edge などのブラウザ、ffmpeg、日本語の書体が要り、hisho は同梱も自動の
+tools/render/test/video.test.ts:90:  test("出力が mp4 でも webm でもなければ失敗する（問いのカードの video が受け付けない）", async () => {
+tools/render/test/video.test.ts:209:  test("指定が無ければ無音の mp4。edge-tts は呼ばず、問いのカードの video に渡せる", async () => {
+tools/render/test/diagram.test.ts:57:  test("7 つの種類の JSON の例と、問いのカードに渡せる出力先が書いてある", () => {
+{
+  "name": "hisho",
+  "version": "0.14.4",
+  "description": "hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り・HTML の撮影と図解・説明動画）",
+  "author": "yuma-seno",
+  "license": "MIT",
+  "homepage": "https://github.com/yuma-seno/hisho#readme",
+  "bugs": {
+    "url": "https://github.com/yuma-seno/hisho/issues"
+  },
+  "type": "module",
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "^0.117.1",
+    "@agentclientprotocol/codex-acp": "^2.15.0",
+    "@agentclientprotocol/sdk": "^2.15.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "bun": "1.4.5",
+    "playwright-core": "1.65.1",
+    "systray2": "2.1.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  },
+  "hisho": {
+    "tools": {
+      "github-watch": {
+        "default": true
+      },
+      "render": {
+        "default": true
+      }
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuma-seno/hisho.git"
+  }
+}
