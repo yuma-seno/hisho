@@ -1,10 +1,40 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T13:10:52.389Z",
+  "generatedAt": "2027-01-02T13:20:49.656Z",
   "fullReadAt": "2027-01-02T13:03:42.343Z",
+  "runNumber": "130",
   "truncated": [],
   "issues": [
+    {
+      "number": 657,
+      "title": "説明動画スキル（explainer-video/SKILL.md）に「専用カットを挟まず、初出の文言で前提を軽く添える」指針を追記する",
+      "url": "https://github.com/yuma-seno/hisho/issues/657",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-02T13:20:46Z",
+      "prs": []
+    },
     {
       "number": 563,
       "title": "agent-harness のアイデアを、#543 の仕事の図に足す（判断の問いの型・報告の形・済み方・待ち・要約のあと）",
@@ -55,9 +85,7 @@
       "url": "https://github.com/yuma-seno/hisho/issues/655",
       "state": "done",
       "subtreeState": "done",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
+      "labels": [],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
@@ -79,7 +107,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T13:10:09Z",
+      "updatedAt": "2027-01-02T13:10:53Z",
       "prs": [
         {
           "number": 656,
