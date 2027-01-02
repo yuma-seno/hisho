@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T08:42:17.397Z",
+  "generatedAt": "2027-01-02T09:00:21.807Z",
   "fullReadAt": "2027-01-02T08:04:35.697Z",
   "runNumber": "1401",
   "truncated": [],
@@ -29,15 +29,36 @@
         "login": "yuma-seno",
         "at": "2027-01-02T08:34:15Z"
       },
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T08:42:05Z",
-      "prs": []
+      "updatedAt": "2027-01-02T08:59:52Z",
+      "prs": [
+        {
+          "number": 649,
+          "title": "video のナレーションを Supertonic 3 と sherpa-onnx のローカル生成に置き換える",
+          "url": "https://github.com/yuma-seno/hisho/pull/649",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2027-01-02T08:59:49Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            648
+          ]
+        }
+      ]
     },
     {
       "number": 563,
