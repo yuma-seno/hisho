@@ -1,0 +1,81 @@
+docs/usage.md:29:| `HISHO_FFMPEG` | `video` が使う ffmpeg の場所（指定すると取得しない） |
+docs/usage.md:30:| `HTTPS_PROXY` | プロキシの下で使うとき（ffmpeg の取得と、`video` の音声も） |
+docs/usage.md:66:- **説明動画を作る**：同じ道具の `video` が、HTML の Canvas に描いた絵を mp4 か webm（50MB まで）にします。問いのカードの `html` の `video` にそのまま使えます。エージェントは、秘密情報・社外秘を含まなければ音声解説を付けます（コマンドに `--narrate` を指定しなければ、字幕の入った無音の動画です）。Chrome か Edge などのブラウザと日本語の書体が要ります（hisho は入れません）。ffmpeg は、PATH に使えるもの（libx264 と aac）が無ければ、入れるときか最初の書き出しで hisho が配布元から取得します（30MB ほど。家の `ffmpeg/`）。手元のものを使うなら `HISHO_FFMPEG` にその場所を指定します。声を付ける edge-tts の
+docs/install.md:99:- サーバーと保存庫の収集役を止め、ログオン時の自動起動を外し、版の写し（家の `versions/`・`current`）、取得した ffmpeg（家の `ffmpeg/`）と入口（`~/.local/bin/hisho`）を消します。外せなかったもの（使用中など）は名前を出して、終了コード 1 で終わります。Windows では、動いている版のフォルダは自分では消せないので、hisho が止まった後に手で消してください。
+docs/customize.md:75:| `render` | `render`・`diagram`・`video` | `render`：この PC の HTML（画面の見本・カード・比較表）を指定幅で撮って PNG にする。`diagram`：JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にする。`video`：HTML の Canvas の絵を説明動画（mp4・webm）にする（ffmpeg は無ければ取得する。音声解説は内蔵の edge-tts で、秘密情報・社外秘を含まなければ付けるのが既定。文章が Microsoft へ送られる） |
+docs/dev/design.md:56:- **hisho**：GitHub の Release の資産で配る（`hisho.tar.gz`＝入れた後に使うものだけを固めたもの（一覧は `dev/release/pack.ts` の 1 か所）・入れ役 `install.ps1`・`install.sh`。ビルドはしない。npm には出さない）。根の `package.json` が 1 つで、`engine\`・`tools\`・`base\`・`install\` を載せる。版は `package.json` の `version` だけで、作り手が PR で上げると、Atomaton の deploy（`.github/atomaton/config.yaml`）がタグ `v<版>` と Release を作る（作り手の手順は `docs/dev/release.md`）。利用者
+docs/dev/design.md:59:- **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`：この PC の HTML を PNG に撮る。`diagram`：JSON の指定から関係の図を PNG にする。撮る所は `render` と同じコード。`video`：Canvas の HTML を説明動画にする。ブラウザの探し方は `render` と同じで、ffmpeg は配布物に入れず、PATH に使えるものが無ければ使う PC が版と sha256 を固定した配布元から取って `<家>\ffmpeg` に置く（`install/ffmpeg.ts`。`setup.ts` と `video` が使
+docs/dev/design.md:68:- **外す**（`hisho uninstall`。`lib/boot/uninstall.ts` と `install\uninstall.cjs`）：サーバーと保存庫の親・収集役を止める → ログオン時の自動起動（`autostartOff`）を外す → 入口（`~/.local/bin/hisho`・`hisho.cmd`）・`update.lock`・`<家>\current`・`versions`・`ffmpeg`（取得分）を消す、の順。エンジンを動かす bun は `process.execPath`。Windows では動いている bun.exe が自分の版のフォルダを消せないので、消せなかったものとして名前を出し、「hisho が止まった後に手で消す」と添える。エンジンの手順が 1 つでも失敗したら写しは消さず、外せなかった名前
+docs/dev/design.md:76:- **入れる**（`install\setup.ts`。入れ役と `hisho update` が同じものを使う。node の標準の API と OS の tar だけで書く）：`<家>\update.lock` で 1 本だけ動かす → `versions\.tmp-<乱数>` に展開する（リンク・要るファイルの欠けを見る）→ 版とハッシュで置き場所を決める → bun を置く（`bun.lock` の版・sha512 を確かめる）→ `bun install --production --frozen-lockfile --omit=optional --ignore-scripts --backend=copyfile`（取った依存の置き場 `BUN_INSTALL_CACHE_DIR` は tmp の中の `.cache` にして、終わ
+docs/dev/design.md:343:- **写し**（`lib/core/card-media.ts`）：カードの `html` の `src`・`poster` にある画像と動画は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写し済みの `/api/media/…` は、写しがあればそのまま通る。`img`・`video` には現物かイメージか（`data-shows`）が要る。
+base/common/secretary.md:28:- **動画（`video`）にするもの**：修正内容や仕様変更の前後の挙動、処理の流れ、状態の移り変わり、タイミングや分岐の違い。秘密情報・社外秘を含まなければ、音声解説を付けるのが既定（`--narrate`。ナレーションの文章は外部へ送られる）。含む場合だけ、無音＋字幕にする。見た目はシンプルにし、過剰なアニメーションは禁止（暗色のネオン風の演出、粒子や多くの要素が同時に動く演出はしない。1 画面に 1 つのポイント）。
+base/common/secretary.md:39:| 修正・仕様変更の前後の挙動、処理の流れ、状態の移り変わり、タイミングや分岐の違い | HTML を `agents/secretary/work/videos/` に書き、`video` で mp4 にする（`render:explainer-video` のスキル。音声解説が既定。秘密情報・社外秘を含むなら無音＋字幕） | カードは `html` の `<video data-shows="mockup" src="agents/secretary/work/videos/..." controls></video>` |
+install/stage.cjs:89:  const h = crypto.createHash("sha256");
+install/uninstall.cjs:133:  // video のために取得した ffmpeg（install/ffmpeg.ts）
+install/uninstall.cjs:134:  attempt(nodePath.join(home, "ffmpeg"), () => removeEntry(fs, nodePath.join(home, "ffmpeg")));
+install/setup.ts:20:import { fetchBuffer, fetchFfmpeg, FFMPEG_BUILDS, ffmpegPath, usableForMp4, type FfmpegBuild } from "./ffmpeg.ts";
+install/setup.ts:31:  ffmpegBuilds?: Record<string, FfmpegBuild>; // 試験が ffmpeg の取得元を差し替える
+install/setup.ts:78:    ffmpegBuilds: d.ffmpegBuilds || FFMPEG_BUILDS,
+install/setup.ts:269:// ---------------- ffmpeg（video が使う） ----------------
+install/setup.ts:271:// PATH に mp4 を書ける ffmpeg が無ければ、家の下に取得しておく。失敗しても入れるのは成功（video make がもう一度取りに行く）
+install/setup.ts:275:    const found = c.run("ffmpeg", ["-hide_banner", "-encoders"]);
+install/setup.ts:278:    const build = c.ffmpegBuilds[`${c.platform}-${target === "aarch64" ? "arm64" : target}`];
+install/setup.ts:279:    if (!build || c.fs.existsSync(ffmpegPath(home, build, c.platform))) return;
+install/setup.ts:280:    c.out(`動画に使う ffmpeg を取得する（初回だけ）：${build.url}`);
+install/setup.ts:283:    c.warn(`ffmpeg を取得できなかった（${e.message}）。動画を作るときに、もう一度取りに行く。${PROXY_HINT}`);
+install/setup.ts:339:      const r = c.run(bun, ["install", "--production", "--frozen-lockfile", "--omit=optional", "--ignore-scripts", "--backend=copyfile"], { cwd: tmp, env: { ...c.env, BUN_INSTALL_CACHE_DIR: cache } });
+engine/lib/web/push.ts:64:const hmac = (key: Buffer, data: Buffer) => createHmac("sha256", key).update(data).digest();
+engine/lib/web/push.ts:90:  const sig = sign("sha256", Buffer.from(`${head}.${body}`), { key, dsaEncoding: "ieee-p1363" });
+engine/lib/web/media.ts:9:  // 名前が中身の sha256 なので、同じ URL の中身は変わらない
+engine/lib/core/card-media.ts:1:// 判断カードの説明（card.html）を保存の前に確かめ、画像と動画を机の media/<sha256>.<拡張子> に写して、参照を /api/media/<名前> にする。
+engine/lib/core/card-media.ts:116:    const name = `${createHash("sha256").update(bytes).digest("hex")}.${ext}`;
+engine/lib/core/card-media.ts:138:// 名前が中身の sha256 なので、同じ名前があれば書かない。途中で落ちても半端な写しが残らないように tmp→rename
+engine/lib/core/util.ts:4:export const sha = (s: string | Buffer) => createHash("sha256").update(s).digest("hex").slice(0, 16);
+engine/lib/core/ports.ts:121:// 金額を出さない実行体（Codex・Antigravity）があるので optional。無い分は 0 のまま控え、重みはトークン数で付ける（金額を捏造しない）
+engine/lib/core/tools.ts:123:        timeout_seconds: z.number().int().min(1).max(WATCH_MAX_SECONDS).optional().describe(`上限の秒数（既定 ${WATCH_DEFAULT_SECONDS} = 30 分、最長 ${WATCH_MAX_SECONDS} = 2 時間）。過ぎると止めて知らせる`),
+engine/lib/core/tools.ts:133:  const opt = (d: string) => z.string().optional().describe(d);
+engine/lib/core/tools.ts:139:        terms: z.union([z.string(), z.array(z.string())]).optional().describe("語（空白で分けた文字列か、語の配列。すべて含むもの）。「--」で始まる語は使えない"),
+engine/lib/core/tools.ts:145:        limit: z.number().int().min(1).max(500).optional().describe("件数（既定 20、最大 500）"),
+engine/lib/core/tools.ts:164:        count: z.number().int().min(1).max(50).optional().describe("前後を合わせた件数（起点を含む。既定 10、最大 50）"),
+engine/lib/core/tools.ts:180:  const to = z.string().optional();
+engine/lib/core/tools.ts:186:      { at: z.string().optional(), every: z.string().optional(), text: z.string(), to, skipQuiet: z.boolean().optional().describe("true で、新着も期限もない回は届けない（変化がなければ飛ばす。届けずに「鳴った」にし、くり返しは次の回へ進む）。every のくり返しにだけ付けられる（1 回きりは断る）") },
+engine/lib/core/tools.ts:196:      { all: z.boolean().optional(), to },
+engine/lib/core/tools.ts:236:      body: z.string().optional(),
+engine/lib/core/tools.ts:237:      waitingFor: z.string().optional(),
+engine/lib/core/tools.ts:238:      cardPath: z.string().optional().describe("decision だけ。ワークスペースからの相対パス"),
+engine/lib/core/tools.ts:239:      plan: z.string().optional().describe("このあとの段取りの案"),
+engine/lib/core/tools.ts:240:      node: z.string().optional().describe("関係するノードの ID（依頼に書いてあれば付ける）"),
+engine/lib/core/tools.ts:274:  const urgent = z.boolean().optional().describe("true で、業務外でも通知する（朝まで待てないものだけ）");
+engine/lib/core/tools.ts:276:  const suggestions = z.array(z.string()).optional().describe("返信の案（0〜3 件、各項目は空でない文）");
+engine/lib/core/tools.ts:312:    def("offday_add", "ユーザーの休みの日を足す（date：YYYY-MM-DD、why：理由）。足した日は、くり返しのリマインドと業務時間の判定で休みになる。", { date: z.string(), why: z.string().optional() }, (a) => ctx.remind.offdayAdd(a.date, a.why ?? "")),
+engine/lib/core/tools.ts:349:      { text: z.string().describe("本文。結論を先に。顧客名は書かない"), todos: todoIds.optional().describe("付け先のノードの ID の配列。渡さないと断られる。付け先の無い話なら []。受けるだけの返事（「進めます」など）は付けない（付けるとノードの印が実施中に戻る）"), urgent, suggestions },
+engine/lib/core/tools.ts:359:      { id: z.string().describe("メッセージの ID（m12）。to を渡すときは範囲の始まり"), to: z.string().optional().describe("範囲の終わり（m20 の形。id からこの 1 通まで）"), todos: todoIds },
+engine/lib/core/tools.ts:372:      { todo: z.string().optional().describe("付け先のノードの ID（n1・t12）"), before: z.string().optional().describe("この m の ID より前を読む"), after: z.string().optional().describe("この m の ID より後を読む"), around: z.string().optional().describe("この m の前後を読む"), limit: z.number().int().optional(), id: z.string().optional().describe("全文を読む m の ID（ほかの指定は使わない）"), offset: z.number().int().opt
+engine/lib/core/tools.ts:378:      { in: z.string().optional(), depth: z.number().int().min(1).optional(), state: z.enum(NODE_STATES).optional().describe("done／later（前が終わっていない）／ai／wait／preparing（問いの準備中）／answered（回答済み）／you（ユーザーの番）"), from: z.number().int().optional() },
+engine/lib/core/tools.ts:384:      { id: z.string(), offset: z.number().int().optional() },
+engine/lib/core/tools.ts:394:            id: z.string().optional().describe("add 以外で必須（ids を書くときは省く）"),
+engine/lib/core/tools.ts:395:            ids: z.array(z.string()).optional().describe("set・done・drop・move：まとめて指す"),
+engine/lib/core/tools.ts:396:            ref: z.string().optional().describe("add の仮の名前（@a）"),
+engine/lib/core/tools.ts:397:            title: z.string().optional().describe("それだけで中身が分かる短い 1 文"),
+engine/lib/core/tools.ts:398:            in: z.string().optional().describe("親のノード。空文字で一番上"),
+engine/lib/core/tools.ts:399:            before: z.string().optional().describe("move：この兄弟の直前に置く。省くと末尾"),
+engine/lib/core/tools.ts:400:            after: z.array(z.string()).optional().describe("何の後か"),
+engine/lib/core/tools.ts:401:            kind: z.enum(["decide", "check", "hand", "teach", "ai", "wait", ""]).optional(),
+engine/lib/core/tools.ts:402:            who: z.string().optional().describe("担当・相手の名前。wait には必須"),
+engine/lib/core/tools.ts:403:            priority: z.number().int().min(0).max(100).optional().describe("大きいほど先。葉には必須"),
+engine/lib/core/tools.ts:404:            weight: z.enum([...WEIGHTS, ""]).optional(),
+engine/lib/core/tools.ts:405:            due: z.string().optional().describe("YYYY-MM-DD"),
+engine/lib/core/tools.ts:406:            urgent: z.boolean().optional(),
+engine/lib/core/tools.ts:407:            note: z.string().optional().describe("箱に出す 1 行。done では閉じたわけ"),
+engine/lib/core/tools.ts:408:            memo: z.string().optional().describe("進み具合・待ち先・次にやること"),
+engine/lib/core/tools.ts:409:            quote: quote.optional(),
+engine/lib/core/tools.ts:410:            link: link.optional(),
+engine/lib/core/tools.ts:411:            cardPath: z.string().optional().describe('カードの JSON（ワークスペースからの相対）。形は { html, options: [{value,label,desc}], recommend: "案の value", fields }。html は自由な HTML（script・on*・外の読み込み・iframe・form などは使えない）。呼んだ時点の中身を写しにする。空文字で消す'),
+engine/lib/core/tools.ts:412:            reword: z.boolean().optional(),
+engine/lib/core/tools.ts:448:    def("ticket_list", "過去のチケットの一覧（読むだけ。いまの連絡はチャット）。closed: true で閉じたもの（閉じた順に直近 30 件）。", { closed: z.boolean().optional() }, (a) => desk.ticketListText(!!a.closed)),
+engine/lib/boot/init.ts:85:  const h = createHash("sha256");
+engine/lib/os/autostart/shared.ts:26:export const wsId = (ws: string) => `hisho-${createHash("sha256").update(process.platform === "linux" ? ws : ws.toLowerCase()).digest("hex").slice(0, 8)}`;
+dev/release/release.ts:92:      { args: ["install", "--production", "--frozen-lockfile", "--omit=optional", "--ignore-scripts"], cwd: app },
+dev/mutate/cases/installer.ts:66:    m(SU, "bun install：optional も入れる（Claude Code 本体の包みが入る）", '"--omit=optional", ', ""),
+dev/mutate/cases/workflow.ts:27:    m("固めた中で bun install を通さない", '{ args: ["install", "--production", "--frozen-lockfile", "--omit=optional", "--ignore-scripts"], cwd: app },', ""),
+package.json:18:    "node-edge-tts": "1.2.12",

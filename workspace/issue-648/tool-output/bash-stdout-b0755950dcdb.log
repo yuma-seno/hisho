@@ -1,0 +1,206 @@
+LICENSE.txt
+NOTICE.md
+SKILL.md
+template.html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Explainer template · canvas, one file</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f7f7f5; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  /* The preview scales the canvas by its intrinsic aspect ratio; the exported
+     resolution is the canvas width/height attributes (= W/H below), so an aspect
+     ratio change is made in those two places only. */
+  canvas { display: block; max-width: 100vw; max-height: 100vh; width: auto; height: auto; }
+  body.capture canvas { max-width: none; max-height: none; }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1280" height="720"></canvas>
+<script>
+/*
+ * Explainer template — one HTML file, no assets, no dependencies.
+ * Derived from junjie721/canvas-explainer-videos (MIT, Copyright (c) 2026 WANG JUN);
+ * see LICENSE.txt and NOTICE.md in the explainer-video skill for what was taken and what changed.
+ *
+ * Edit only the CONTENT section: TITLE / INTRO / SEG / NARRATION / scene(t).
+ * Everything else — helpers, the timeline, the export interface — stays.
+ *
+ * Interface contract (`video check` / `video make` rely on it):
+ *   ?capture=1            → render frame 0 and stop; used for frame-by-frame export
+ *   window.renderFrame(n) → pure function of the frame number (no Math.random / Date.now)
+ *   window.VIDEO_META     → { fps, width, height, scale, duration, frames, narrationLead,
+ *                             narration: [{start, text}], segs: [{s, e, cap}] }
+ */
+(() => {
+  'use strict';
+
+  // ===== basic parameters =====
+  const W = 1280, H = 720, FPS = 30, DURATION = 15;    // DURATION: animation timeline in seconds
+  const SCALE = 2.0;                                   // timeline → real seconds, which is the room narration gets
+  const LEAD = 0.3;                                    // each line starts 0.3s after its visual beat
+  const REAL = DURATION * SCALE;                       // real video length in seconds
+  const TOTAL_FRAMES = Math.round(FPS * REAL);
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  // One accent on a plain ground: the only colour on screen marks the point being made.
+  const C = { bg: '#f7f7f5', text: '#222222', dim: '#6b6b6b', line: '#c4c4c0', accent: '#1f5fa8' };
+  // A stack, not a font: the last entries are what draws Japanese, and without one of
+  // them every CJK string renders as empty boxes. `video check` fails a page whose
+  // box cannot draw the script its narration is written in.
+  const SANS = '"Segoe UI", "Helvetica Neue", Arial, "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, "IPAGothic", sans-serif';
+
+  // ===== generic helpers =====
+  const clamp01 = x => Math.max(0, Math.min(1, x));
+  const prog = (t, a, b) => clamp01((t - a) / (b - a));                                   // progress of t inside [a,b]
+  const vis = (t, a, b, f = 0.4) => Math.min(prog(t, a, a + f), 1 - prog(t, b - f, b));  // visible inside [a,b] with fades
+  // The last SEG whose start is <= t: a gap or an over-long SEG cannot make the scene
+  // jump to the last one (`video check` reports both as errors instead).
+  const segAt = t => SEG.reduce((hit, s) => (t >= s.s && s.s > hit.s ? s : hit), SEG[0]);
+
+  function withA(a, fn) { if (a <= 0) return; ctx.save(); ctx.globalAlpha *= Math.min(1, a); fn(); ctx.restore(); }
+  function text(str, x, y, color, font, align, baseline) {
+    ctx.save(); ctx.fillStyle = color; ctx.font = font;
+    ctx.textAlign = align || 'left'; ctx.textBaseline = baseline || 'alphabetic';
+    ctx.fillText(str, x, y); ctx.restore();
+  }
+  function box(x, y, w, h, color) {
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, 10);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+  }
+  function arrow(x1, y1, x2, y2, color) {
+    ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    const a = Math.atan2(y2 - y1, x2 - x1), s = 12;
+    ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - s * Math.cos(a - 0.4), y2 - s * Math.sin(a - 0.4));
+    ctx.lineTo(x2 - s * Math.cos(a + 0.4), y2 - s * Math.sin(a + 0.4));
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function wrap(str, maxW, font) {
+    ctx.save(); ctx.font = font;
+    const lines = []; let cur = '';
+    for (const ch of str) { if (ctx.measureText(cur + ch).width > maxW && cur) { lines.push(cur); cur = ch; } else cur += ch; }
+    if (cur) lines.push(cur);
+    ctx.restore(); return lines;
+  }
+  function header(t, seg) {
+    text(TITLE, 40, 60, C.text, `bold 30px ${SANS}`);
+    if (seg.cap) withA(prog(t, seg.s, seg.s + 0.4), () => text(seg.cap, 40, 104, C.accent, `bold 22px ${SANS}`));
+  }
+  function intro(t) {                                   // title card: fully visible from frame 0 to 2.0s, then fades out
+    // Frame 0 is the poster frame a published video is represented by, so the
+    // title card must already be on screen there rather than fading in.
+    withA(1 - prog(t, 2.0, 2.6), () => {
+      text(INTRO.title, W / 2, 320, C.text, `bold 46px ${SANS}`, 'center', 'middle');
+      text(INTRO.sub, W / 2, 392, C.dim, `24px ${SANS}`, 'center', 'middle');
+    });
+  }
+  function progress(t) {                         // segmented progress bar along the bottom
+    const x = 40, y = 690, w = W - 80;
+    for (const s of SEG) {
+      const sx = x + w * s.s / DURATION, sw = w * (s.e - s.s) / DURATION - 2;
+      ctx.fillStyle = C.line; ctx.fillRect(sx, y, sw, 4);
+      const f = clamp01((t - s.s) / (s.e - s.s));
+      if (f > 0) { ctx.fillStyle = C.accent; ctx.fillRect(sx, y, sw * f, 4); }
+    }
+  }
+
+  function subtitle(seconds) {                          // the current line, on a band above the progress bar
+    const line = narration().filter(n => n.start <= seconds).pop();
+    if (!line) return;
+    const font = `bold 24px ${SANS}`, rows = wrap(line.text, W - 160, font), top = 680 - rows.length * 34;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)'; ctx.fillRect(60, top - 4, W - 120, rows.length * 34 + 6);
+    rows.forEach((row, i) => text(row, W / 2, top + 16 + i * 34, '#ffffff', font, 'center', 'middle'));
+  }
+
+  // ===== CONTENT — the section you edit. Everything above is the engine. =====
+  const TITLE = 'HTTPリクエストの旅';
+  // INTRO = null drops the title card (short videos, where it would hide the first segment).
+  const INTRO = { title: 'Enter を押した、そのあと', sub: '画面は、どこから来るのか' };
+  // Timeline segments: s/e in seconds on the animation timeline,
+  // cap is the caption under the title (empty for the intro). They must tile 0 ~ DURATION
+  // with no gap, and every NARRATION line must start inside the segment it describes.
+  const SEG = [
+    { s: 0,    e: 2.6,   cap: '' },
+    { s: 2.6,  e: 5.6,   cap: '① まず、取りに行くのではなく「ください」と送る' },
+    { s: 5.6,  e: 8.8,   cap: '② サーバーがデータベースに問い合わせる' },
+    { s: 8.8,  e: 11.8, cap: '③ 返ってくるのはページではなく「作り方」' },
+    { s: 11.8, e: 15,     cap: '④ 2回目は、往復しないことがある' }
+  ];
+  // The lines are drawn as subtitles, and are also what `video make --narrate` speaks.
+  // Narration: [start on the animation timeline (seconds), text]. A line has to finish
+  // before the next one starts, and `video check` measures it the way it was measured on
+  // ja-JP-NanamiNeural: 1.0s of silence (the voice puts ~0.2s before itself and ~0.9s
+  // after) + Japanese characters / 5.2 + Latin letters / 4.0. A 5-second window
+  // therefore holds about twenty characters, not the twenty-six a rate alone implies.
+  const NARRATION = [
+    [0,    'Enterを押すと、画面は変わります。'],
+    [2.6,  'ブラウザは、まず一枚の要求を送ります。'],
+    [5.6,  'サーバーは必要なデータをデータベースに問い合わせます。'],
+    [8.8,  '返ってくるのは、完成したページではなく材料です。'],
+    [11.8, '同じ要求なら、二回目はキャッシュが答えます。']
+  ];
+
+  // One point per segment: each adds only what its narration line is talking about.
+  function scene(t) {
+    const B = { x: 180, y: 260, w: 260, h: 130 }, S = { x: 840, y: 260, w: 260, h: 130 };
+    const at = seg => vis(t, seg.s, seg.e);
+    const label = (str, y) => text(str, W / 2, y, C.text, `24px ${SANS}`, 'center', 'middle');
+    const [, ask, query, reply, cached] = SEG;
+    const node = (n, name, active) => {
+      box(n.x, n.y, n.w, n.h, active ? C.accent : C.line);
+      text(name, n.x + n.w / 2, n.y + n.h / 2, C.text, `bold 26px ${SANS}`, 'center', 'middle');
+    };
+    node(B, 'ブラウザ', segAt(t) === ask || segAt(t) === cached);
+    node(S, 'サーバー', segAt(t) === query || segAt(t) === reply);
+    withA(at(ask), () => { arrow(B.x + B.w + 16, 325, S.x - 16, 325, C.accent); label('ください（要求）', 295); });
+    withA(at(query), () => label('データベースに問い合わせる', 450));
+    withA(at(reply), () => { arrow(S.x - 16, 325, B.x + B.w + 16, 325, C.accent); label('ページの材料（HTML）', 295); });
+    withA(vis(t, cached.s, cached.e + 0.4), () => label('2 回目：手元のキャッシュが答える', 450));
+  }
+
+  // ===== render one frame (pure: the output depends only on the frame number) =====
+  function renderFrame(frame) {
+    frame = Math.max(0, Math.min(TOTAL_FRAMES - 1, frame | 0));
+    const t = frame / FPS / SCALE, seg = segAt(t);      // t: animation timeline in seconds
+    ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+    // With no title card (INTRO = null) there is nothing to fade in after: draw from frame 0.
+    withA(INTRO ? prog(t, 2.2, 2.9) : 1, () => { header(t, seg); scene(t); });
+    if (INTRO) intro(t);
+    progress(t);
+    subtitle(frame / FPS);
+  }
+
+  // ===== narration: the animation timeline mapped onto real time =====
+  const narration = () => NARRATION.map(([s, text]) => ({ start: +(s * SCALE + LEAD).toFixed(2), text }));
+
+  // ===== export interface, and a silent preview =====
+  window.renderFrame = renderFrame;
+  window.TOTAL_FRAMES = TOTAL_FRAMES;
+  window.VIDEO_META = {
+    fps: FPS, width: W, height: H, scale: SCALE, duration: REAL, frames: TOTAL_FRAMES,
+    narrationLead: LEAD,
+    narration: narration(),
+    segs: SEG.map(s => ({ s: s.s, e: s.e, cap: s.cap || '' }))
+  };
+
+  if (new URLSearchParams(location.search).has('capture')) {
+    document.body.classList.add('capture');
+    renderFrame(0);
+  } else {
+    const t0 = performance.now();
+    const tick = () => {
+      const f = Math.floor(((performance.now() - t0) / 1000) * FPS) % TOTAL_FRAMES;
+      renderFrame(f);
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+3:import "./preload.ts";
+4:import { afterAll, describe, expect, test } from "bun:test";
+5:import { spawnSync } from "node:child_process";
+6:import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+7:import * as nodeFs from "node:fs";
+8:import { createHash } from "node:crypto";
+9:import { gzipSync } from "node:zlib";
+10:import { tmpdir } from "node:os";
+11:import { basename, join, resolve } from "node:path";
+12:import * as setup from "../../install/setup.ts";
+(pass) ffmpeg を選ぶ順と取得 > darwin-x64 の取得元 [0.13ms]
+(pass) ffmpeg を選ぶ順と取得 > darwin-arm64 の取得元 [0.21ms]
+(pass) ffmpeg を選ぶ順と取得 > linux-x64 の取得元 [0.13ms]
+(pass) ffmpeg を選ぶ順と取得 > linux-arm64 の取得元 [0.11ms]
+(pass) ffmpeg を選ぶ順と取得 > 入れた写しから動かした video は、その家の下の ffmpeg を使う [46.09ms]
+(pass) 引数 > 出力が mp4 でも webm でもなければ失敗する（問いのカードの video が受け付けない） [0.27ms]
+(pass) 引数 > --voice は 0〜9 の番号だけ [0.40ms]
+(pass) 引数 > 知らないコマンドと、無いページは失敗する [0.15ms]
+(pass) video doctor > 全部あれば 0。ブラウザ・ffmpeg とエンコーダー・日本語の書体・読み上げの状態を出す。doctor は取りに行かない [0.71ms]
+(pass) video doctor > 読み上げの部品があれば取得済みと出す。取得元の無い CPU では --narrate が使えないと出す（失敗にはしない） [0.96ms]
+(pass) video doctor > HISHO_FFMPEG の指定を使うときは、指定だと分かる [0.24ms]
+(pass) video doctor > ffmpeg が無くても、取得できる機械なら 0。未取得と出し、doctor は取りに行かない [0.14ms]
+(pass) video doctor > 取得分があれば、その場所と取得分だと出す [0.38ms]
+(pass) video doctor > 取得元の無い CPU で PATH にも無ければ 0 以外で、入れ方を出す [0.33ms]
+(pass) video doctor > ブラウザが無ければ 0 以外で、入れ方を出す [0.24ms]
+(pass) video doctor > 日本語の書体が無ければ 0 以外 [0.20ms]
+(pass) video doctor > Windows：空白を含むパスの ffmpeg.exe をそのまま起こす。Python は探さない [0.28ms]
+(pass) video init > ひな形を書き出す（無いフォルダは作る）。あるファイルは上書きしない [0.66ms]
+(pass) スキル > 名前は explainer-video。検査・プレビュー・ワークスペースの置き場所・台本と声の決まりを書き、ライセンスを引き継ぐ [0.33ms]
+(pass) スキル > atomaton 固有のものを残さない [0.16ms]
+(pass) 実物のブラウザでページを確かめる > ひな形は通り、プレビューの sheet.png を書く [14914.58ms]
+(pass) 実物のブラウザでページを確かめる > 描く途中で例外を出すページは失敗し、理由を出す [386.16ms]
+(pass) 実物のブラウザと ffmpeg で書き出す > 指定が無ければ無音の mp4。音声サービスは呼ばず、問いのカードの video に渡せる [12938.94ms]
+(pass) 実物のブラウザと ffmpeg で書き出す > 50MB を超える動画は、理由を出して失敗し、何も書かない [489.91ms]
+(pass) 実物のブラウザと ffmpeg で書き出す > ナレーションを頼めば、最初に部品を取得して、音の付いた webm にする。次は取り直さない [25404.17ms]
+(pass) 実物のブラウザと ffmpeg で書き出す > 声を付けた動画にだけ「音声は合成です」の表示が入る [1419.45ms]
+(pass) 実物のブラウザと ffmpeg で書き出す > 声にする文章からだけ、数字の桁区切りのカンマを除く。並びのカンマは残す [677.86ms]
+(pass) 実物のブラウザと ffmpeg で書き出す > --voice の番号を渡し、英字だけの台本は英語で読む [676.67ms]
+(pass) 実物のブラウザと ffmpeg で書き出す > PATH に ffmpeg・Python が無くても、取得した ffmpeg で音声付きの mp4 を作る [14944.12ms]
+(pass) 実物のブラウザと ffmpeg で書き出す > 部品を取れなければ、理由・プロキシの指定・声なしの方法を出して 2（無音の動画は出さない） [426.33ms]
+(pass) 実物のブラウザと ffmpeg で書き出す > 読み上げが空の音しか返さなければ、無音の動画にせず 2 [425.73ms]
+
+1 tests skipped:
+(skip) entryFiles：入口 > Windows の hisho.cmd：動いている最中に長い中身へ置き換わっても、後ろを実行しない。終了コードは保たれる（本物の cmd.exe）
+
+ 94 pass
+ 1 skip
+ 0 fail
+ 386 expect() calls
+Ran 95 tests across 2 files. [73.49s]
+error TS5081: Cannot find a tsconfig.json file at the current directory: /home/runner/work/hisho/hisho/tsconfig.json.
+  jobs:
+    - name: secrets
+      commands:
+        - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
+    - name: test
+      timeout_minutes: 15
+      commands:
+        - PATH="$PWD/node_modules/.bin:$PATH"; bun --version && bash dev/ci/watchdog.sh 600 bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'
+
+
+
+deploy:
+  on_merge:
+    - name: tag
+      branches: [main]
+      commands: ["bun dev/release/release.ts tag"]
+
+  on_tag:
+    - name: release
+      tags: ["v*"]
+      branches: [main]
+      commands: ["bun dev/release/release.ts publish"]
+
+  on_demand: []
+
+
+
+merge:
+  policy: auto                # auto = an agent may merge; manual = an agent never merges
+  governed_paths:             # changes here are a person's to merge
+    - ".github/**"
+  gates: []                   # conditional escalations, each with its reason
+
+
+update:
+  on_new_release: pr
+  detection_scope:
+    all
+
+
+chain:
+  after_runs_without_change: 2      # runs that pushed, opened and merged nothing
+  labels:
+    in_progress: atomaton/in-progress
+    waiting_for_person: atomaton/waiting-for-person
+    sub_issue: atomaton/sub-issue
+    launched: atomaton/launched
+
+
+patrol:
+  mode: on
+
+
+agents:
+  on_config_finding: engineer
+
+  on_agent_issue: atomaton
+
+
+tools:
+  secrets: []
+
+  servers: {}
+
+  watch: {}

@@ -1,0 +1,143 @@
+---
+name: explainer-video
+description: 仕組み・流れ・前後の違いを、10〜90 秒の説明動画（mp4 か webm。video）にするときの手順。問いのカードの video に付ける動画を作るときに使う。修正内容や仕様変更の前後の挙動、処理の流れ、状態の移り変わり、タイミングや分岐の違いは、まず video にする。コマンドは video。1 時点の構造や数値の比較は diagram、画面の見本は render。
+---
+
+# 説明動画を作る
+
+1 つの HTML が Canvas に全部のコマを描き、`video` が mp4 か webm にする。飾りの画像や映像の素材は使わない（使うのは、下の「伝え方」の現物の画面だけ）。
+ナレーションの行は、画面の下に字幕として出る。音声解説は `--narrate` で付け、これを既定にする（下の「ナレーション」）。
+
+## 手順
+
+作業の場所は `agents/secretary/work/videos/<名前>/`（秘書以外は自分の `agents/<名前>/work/videos/<名前>/`）。
+
+```
+video doctor
+video init  agents/secretary/work/videos/名前/page.html
+video check agents/secretary/work/videos/名前/page.html
+video make  agents/secretary/work/videos/名前/page.html agents/secretary/work/videos/名前/名前.mp4 --narrate
+```
+
+1. `video doctor`：ブラウザ・ffmpeg・日本語の書体・edge-tts の状態が出る。ブラウザや書体が足りなければ勝手に入れず、出た 1 行を人に伝える。ffmpeg の「未取得」は、`video make` が自分で取得するので、そのまま進める。
+2. 「見終わった人が何に答えられるか」を 1 文で決める。この 1 文が、冒頭で言うゴールになる。それに効かない区切りは削る。
+3. ナレーション（字幕）の行を、絵より先に書く。1 行に 1 つのこと。
+4. `video init` でひな形を書き出し、CONTENT の部分を書き換える。あるファイルは上書きしない。
+5. `video check` が通るまで直す。
+6. **絵を見る。** ページの隣の `preview/sheet.png`（全体）と、直した所の `preview/seg-*.png` を読む。文字の重なり・はみ出し・字幕と絵のぶつかりは、`check` には分からない。見ていない動画は出さない。
+7. `video make … --narrate` で書き出す（秘密情報・社外秘を含むときは `--narrate` を付けない）。
+
+## 伝え方
+
+1. **冒頭でゴールを言う。** 最初の数秒で「何のための動画か（何を決めるための解説か）」を、ナレーション（字幕）と画面の両方で言ってから本題に入る。
+2. **現物を映して指差す。** 抽象的な箱とラベルで済ませない。実際のコメント本文・画面・コマンドの出力・設定などの現物を映し、赤枠かハイライトで「ここがこう反応する・こう変わる」と指差して説明する。
+   - 文章・出力・設定は、一字一句そのまま Canvas に描く。読める大きさで、説明に要る部分だけを切り出す。直した後の姿など、まだ無いものには「例」と書く。
+   - 画面は PNG に撮り（この PC の HTML なら `render`）、`data:` URL でページに埋め込んで `drawImage` で描く。`const shot = new Image(); shot.src = 'data:image/png;base64,…';` を `<script>` の最初に読む所に置く。ファイルのパスを指すと書き出せない。
+3. **動画だけで選べる。** 判断カードの動画は、おすすめ案だけでなく、各選択肢の違いと選んだあとに起きることまで説明する。本文や比較表を読まなくても、見るだけで選べる構成にする。
+
+## 構成
+
+**問いのカードに付ける動画は、軽い型で作る。** 前と後は 10〜20 秒・2〜3 区切りに収め、冒頭のゴールと選択肢の違いの分を足す（全体で 20〜40 秒が目安。案が多ければ延ばす）。「確認するところ」を分けないときは、後の区切りの終わりに入れる。
+
+| 区切り | 役目 |
+| --- | --- |
+| ゴール（最初の数秒） | 何を決めるための動画か |
+| 何が起きていたか（前） | 直す前の挙動と、困ること |
+| どう変わるか（しくみ・後） | どこをどう直し、挙動がどうなるか |
+| 確認するところ | 読み手が判断・確認する点 |
+| 選択肢の違い（判断カード） | 案ごとに何がどう変わるか。おすすめとその理由 |
+
+ひな形は 30 秒の 5 段なので、`DURATION`（実際の秒は `DURATION × SCALE`）・`SEG`・`NARRATION` を合わせて書き換える。軽い型では `INTRO` を `null` にする（表紙と出だしのフェードがなくなり、コマ 0 から絵が出る。残すと表紙が 1 区切り目の「前」を隠す）。
+
+カード向けでない、仕組みをじっくり説明する動画は次の 5 段。
+
+こちらも「伝え方」の 3 点は同じ。ゴールは「つかみ」の最初に言う。
+
+| 区切り | 30 秒 | 60 秒 | 役目 |
+| --- | --- | --- | --- |
+| つかみ | 0–5 | 0–9 | 意外な事実か問い |
+| つまずき | 5–11 | 9–17 | 素直な答えではなぜ駄目か |
+| しくみ | 11–20 | 17–38 | どう動くか、なぜそうなるか |
+| 限り | 20–25 | 38–48 | 当てはまらない場合 |
+| 持ち帰り | 25–30 | 48–60 | 次にどうするか |
+
+画面に出す数字・版・値段は、実際に動かした結果か公式の資料から取る。測っていないものには「例」と書く。`check` は事実を確かめない。
+
+## 見た目と動き
+
+シンプルに作る。過剰なアニメーションは禁止。
+
+- 落ち着いたシンプルな配色にする。暗色のネオン風の派手な演出（発光・グラデーションの背景・多色づかい）はしない。
+- 1 画面に 1 つのポイントに絞る。
+- 音声の解説に合わせて、必要な要素だけを最小限の動きで順番に見せる。
+- 粒子や背景の飾りを動かさない。多くの要素を同時に動かさない。
+
+## ページの決まり
+
+ひな形の見た目は変えてよい。図の形は話に合わせる。次だけは守る。
+
+- `<canvas id="stage">` に描く。幅と高さは偶数。
+- `window.renderFrame(n)` の絵は、コマ番号 `n` だけで決める（`Date.now()`・`Math.random()` を使わない）。
+- `window.VIDEO_META` に `fps`・`width`・`height`・`scale`・`duration`・`frames`・`narration`（実際の秒）・`segs` を持つ。
+- `?capture=1` なら、コマ 0 を描いて止まる。
+- `SEG` は隙間なく並べ、`NARRATION` の各行は説明する区切りの中で始める。字幕はひな形の `subtitle` が描くので、消さない。絵は y=600 より上に置く（その下は字幕の場所）。
+
+長さ：日本語は毎秒約 5.2 字で、行ごとに約 1 秒の余白が要る。5 秒の区切りなら約 20 字。長い行は `check` が落とす。
+
+## ナレーション
+
+秘密情報・社外秘を含まない動画は、`--narrate` で音声解説を付ける（既定）。声を選ぶなら `--voice ja-JP-KeitaNeural`（指定しなければ日本語が `ja-JP-NanamiNeural`、英語が `en-US-AriaNeural`）。
+
+**edge-tts は、ナレーションの文章を外部（Microsoft の音声サービス）へ送る。秘密情報・社外秘（鍵・個人の情報・社外に出せない資料の中身）を含む場合だけ、`--narrate` を付けず無音＋字幕で作る。**
+
+edge-tts は内蔵で、入れるものは無い。音声サービスにつながらなければ理由と次の手を出して止まる。黙って無音にしたものは出さない。
+
+## 渡し方
+
+出力は mp4 か webm、50MB 以下。問いのカードの `html` に `<video data-shows="mockup" src="そのパス" controls></video>` と書く。
+
+伝えるときは、長さ・ナレーションの有無・プレビューで見て直した点を添える。
+
+## 失敗したとき
+
+終了コードが 0 でなければ書き出せていない。標準エラーに理由が出る。黙って省かず、動画なしで出すときは理由を書く。
+docs/usage.md:29:| `HISHO_FFMPEG` | `video` が使う ffmpeg の場所（指定すると取得しない） |
+docs/usage.md:30:| `HTTPS_PROXY` | プロキシの下で使うとき（ffmpeg の取得と、`video` の音声も） |
+docs/usage.md:66:- **説明動画を作る**：同じ道具の `video` が、HTML の Canvas に描いた絵を mp4 か webm（50MB まで）にします。問いのカードの `html` の `video` にそのまま使えます。エージェントは、秘密情報・社外秘を含まなければ音声解説を付けます（コマンドに `--narrate` を指定しなければ、字幕の入った無音の動画です）。Chrome か Edge などのブラウザと日本語の書体が要ります（hisho は入れません）。ffmpeg は、PATH に使えるもの（libx264 と aac）が無ければ、入れるときか最初の
+docs/install.md:99:- サーバーと保存庫の収集役を止め、ログオン時の自動起動を外し、版の写し（家の `versions/`・`current`）、取得した ffmpeg（家の `ffmpeg/`）と入口（`~/.local/bin/hisho`）を消します。外せなかったもの（使用中など）は名前を出して、終了コード 1 で終わります。Windows では、動いている版のフォルダは自分では消せないので、hisho が止まった後に手で消してください。
+docs/customize.md:75:| `render` | `render`・`diagram`・`video` | `render`：この PC の HTML（画面の見本・カード・比較表）を指定幅で撮って PNG にする。`diagram`：JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にする。`video`：HTML の Canvas の絵を説明動画（mp4・webm）にする（ffmpeg は無ければ取得する。音声解説は内蔵の edge-tts で、秘密情報・社外秘を含まなければ付けるのが既定。文章が Microsoft へ送られる） |
+docs/dev/design.md:59:- **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`：この PC の HTML を PNG に撮る。`diagram`：JSON の指定から関係の図を PNG にする。撮る所は `render` と同じコード。`video`：Canvas の HTML を説明動画にする。ブラウザの探し方は `render` と同じで、ffmpeg は配布物に入れず、PATH に使
+docs/dev/design.md:68:- **外す**（`hisho uninstall`。`lib/boot/uninstall.ts` と `install\uninstall.cjs`）：サーバーと保存庫の親・収集役を止める → ログオン時の自動起動（`autostartOff`）を外す → 入口（`~/.local/bin/hisho`・`hisho.cmd`）・`update.lock`・`<家>\current`・`versions`・`ffmpeg`（取得分）を消す、の順。エンジンを動かす bun は `process.execPath`。Windows では動いている b
+base/common/secretary.md:28:- **動画（`video`）にするもの**：修正内容や仕様変更の前後の挙動、処理の流れ、状態の移り変わり、タイミングや分岐の違い。秘密情報・社外秘を含まなければ、音声解説を付けるのが既定（`--narrate`。ナレーションの文章は外部へ送られる）。含む場合だけ、無音＋字幕にする。見た目はシンプルにし、過剰なアニメーションは禁止（暗色のネオン風の演出、粒子や多くの要素が同時に動く演出はしない。1 画面に 1 つのポイント）。
+base/common/secretary.md:39:| 修正・仕様変更の前後の挙動、処理の流れ、状態の移り変わり、タイミングや分岐の違い | HTML を `agents/secretary/work/videos/` に書き、`video` で mp4 にする（`render:explainer-video` のスキル。音声解説が既定。秘密情報・社外秘を含むなら無音＋字幕） | カードは `html` の `<video data-shows="mockup" src="agents/secretary/work/videos/..." controls></video>` |
+install/setup.ts:20:import { fetchBuffer, fetchFfmpeg, FFMPEG_BUILDS, ffmpegPath, usableForMp4, type FfmpegBuild } from "./ffmpeg.ts";
+install/setup.ts:31:  ffmpegBuilds?: Record<string, FfmpegBuild>; // 試験が ffmpeg の取得元を差し替える
+install/setup.ts:78:    ffmpegBuilds: d.ffmpegBuilds || FFMPEG_BUILDS,
+install/setup.ts:269:// ---------------- ffmpeg（video が使う） ----------------
+install/setup.ts:271:// PATH に mp4 を書ける ffmpeg が無ければ、家の下に取得しておく。失敗しても入れるのは成功（video make がもう一度取りに行く）
+install/setup.ts:275:    const found = c.run("ffmpeg", ["-hide_banner", "-encoders"]);
+install/setup.ts:278:    const build = c.ffmpegBuilds[`${c.platform}-${target === "aarch64" ? "arm64" : target}`];
+install/setup.ts:279:    if (!build || c.fs.existsSync(ffmpegPath(home, build, c.platform))) return;
+install/setup.ts:280:    c.out(`動画に使う ffmpeg を取得する（初回だけ）：${build.url}`);
+install/setup.ts:283:    c.warn(`ffmpeg を取得できなかった（${e.message}）。動画を作るときに、もう一度取りに行く。${PROXY_HINT}`);
+install/uninstall.cjs:133:  // video のために取得した ffmpeg（install/ffmpeg.ts）
+install/uninstall.cjs:134:  attempt(nodePath.join(home, "ffmpeg"), () => removeEntry(fs, nodePath.join(home, "ffmpeg")));
+engine/test/priority-select.test.ts:65:  test("数字はリングの中に出す（意味はチップ。読み上げは優先度）", () => {
+engine/test/setup.test.ts:200:  // PATH の ffmpeg：usable（libx264 と aac がある）・poor（libx264 が無い）・none（PATH に無い）
+engine/test/setup.test.ts:203:  let ffmpegBuilds: Record<string, unknown> | undefined;
+engine/test/setup.test.ts:207:    if (cmd === "ffmpeg") {
+engine/test/setup.test.ts:239:    ...(ffmpegBuilds ? { ffmpegBuilds: ffmpegBuilds as any } : {}),
+engine/test/setup.test.ts:263:    set: (o: { pathFfmpeg?: typeof pathFfmpeg; env?: typeof env; ffmpegBuilds?: typeof ffmpegBuilds; bunInstall?: typeof bunInstall; givenVersion?: string; download?: typeof dl; alive?: typeof alive; pid?: number; fs?: typeof nodeFs }) => {
+engine/test/setup.test.ts:267:      if (o.ffmpegBuilds) ffmpegBuilds = o.ffmpegBuilds;
+engine/test/setup.test.ts:546:// ---------------- ffmpeg の取得（PATH に使えるものが無いとき） ----------------
+engine/test/setup.test.ts:548:describe("runSetup：ffmpeg", () => {
+engine/test/setup.test.ts:549:  const BINARY = Buffer.from("fake ffmpeg binary");
+engine/test/setup.test.ts:551:  const URL_ = "https://example.invalid/ffmpeg.gz";
+engine/test/setup.test.ts:555:    s.set({ pathFfmpeg: "none", download: async () => ARCHIVE, ffmpegBuilds: builds, ...o });
+engine/test/setup.test.ts:558:  const dir = (s: { home: string }) => join(s.home, "ffmpeg");
+engine/test/setup.test.ts:560:  const file = (s: { home: string }) => join(dir(s), "test", WIN ? "ffmpeg.exe" : "ffmpeg");
+engine/test/setup.test.ts:563:    test(`PATH の ffmpeg が ${pathFfmpeg === "none" ? "無い" : "libx264 を持たない"}なら、指定の家の下に取得する。次に入れるときは取り直さない`, async () => {
+engine/test/setup.test.ts:573:  test("PATH の ffmpeg が使えるなら取得しない", async () => {
+engine/test/setup.test.ts:580:    const s = prepared({ env: { HISHO_FFMPEG: "/my/ffmpeg" } });
+engine/test/setup.test.ts:593:      expect(s.warn.join("\n")).toContain("ffmpeg");
+engine/test/setup.test.ts:597:  test("uninstall は、取得した ffmpeg の置き場所も消す", async () => {
