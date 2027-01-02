@@ -5496,7 +5496,7 @@
     {
       "lastHumanComment": {
         "login": "yuma-seno",
-        "at": "2027-01-02T03:56:32Z"
+        "at": "2027-01-02T04:03:58Z"
       },
       "number": 625,
       "title": "publish_draft が business-docs の取得で「pack has 2 unresolved deltas」になり公開できない",
