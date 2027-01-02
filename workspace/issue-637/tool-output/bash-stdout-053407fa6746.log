@@ -1,0 +1,132 @@
+engine/test/agent-skills.test.ts:58:const skill = (agent: string, name: string) => write(agentFile(agent, `skills/${name}/SKILL.md`), `---\nname: ${name}\ndescription: d\n---\n本文 ${name}\n`);
+engine/test/agent-skills.test.ts:72:const skillText = (spec: LaunchSpec, name: string) => readFileSync(join(spec.agentSkills!, ".agents", "skills", name, "SKILL.md"), "utf8");
+engine/test/base.test.ts:66:    expect(existsSync(join(ws, ".hisho", "secretary.md"))).toBe(false);
+engine/test/base.test.ts:74:    expect(baseOpenPath("common/secretary.md", home, copy)).toBe(join(home, "current", "base", "common/secretary.md"));
+engine/test/base.test.ts:77:    expect(baseOpenPath("common/secretary.md", home, repo)).toBe(join(repo, "common/secretary.md"));
+engine/test/base.test.ts:81:describe("秘書の本文（base/common/secretary.md ＋ secretary/agent.md の本文）", () => {
+engine/test/base.test.ts:121:    A.setSecretaryBase(() => baseText("common/secretary.md"));
+engine/test/init.test.ts:146:    expect(existsSync(join(ws, "agents", "secretary", "skills", "onboarding", "SKILL.md.tmpl"))).toBe(false);
+engine/test/init.test.ts:492:      for (const rel of ["agents/secretary/skills/onboarding/SKILL.md", "agents/secretary/skills/scheduling/SKILL.md", ".claude/skills/deck-making/SKILL.md", ".claude/skil
+engine/test/release-pack.test.ts:87:      "base/claude-code/plugins/hisho/skills/writing/SKILL.md",
+engine/test/release-pack.test.ts:90:      "tools/github-watch/skills/github-watch/SKILL.md",
+engine/test/release-pack.test.ts:93:      "tools/render/skills/render/SKILL.md",
+engine/test/runtime-rules.test.ts:83:    const skill = readFileSync(join(import.meta.dir, "../../tools/github-watch/skills/github-watch/SKILL.md"), "utf8");
+engine/test/sections.test.ts:76:    const secretary = baseText("common/secretary.md", darwin);
+engine/test/sections.test.ts:82:    expect(baseText("common/secretary.md", win)).toContain("%LOCALAPPDATA%");
+engine/test/sections.test.ts:83:    expect(baseText("common/secretary.md", win)).not.toContain("使っていない・使う前");
+engine/test/sections.test.ts:84:    expect(baseText("common/secretary.md", { ...win, archive: false })).toContain("使っていない・使う前");
+engine/test/sections.test.ts:99:    const receivers = read(join(skillRoot("hisho"), "skills", "receivers", "SKILL.md"));
+engine/test/sections.test.ts:102:    const onboarding = read(join(skillRoot("hisho-secretary"), "skills", "onboarding", "SKILL.md"));
+engine/test/session.test.ts:1622:    writeFileSync(join(ws, "agents", "drvt3", "skills", "s", "SKILL.md"), "---\nname: s\ndescription: d\n---\nx\n");
+engine/test/session.test.ts:1695:      A.setSecretaryBase(() => "", "/home/hisho/current/base/common/secretary.md");
+engine/test/session.test.ts:1697:      expect(sec).toContain("（agents/secretary/agent.md・共通の本文 /home/hisho/current/base/common/secretary.md）");
+engine/test/session.test.ts:1702:      expect(other).not.toContain("secretary.md");
+engine/test/skill-adds.test.ts:21:const builtin = (plugin: string, skill: string) => readFileSync(join(skillRoot(plugin), "skills", skill, "SKILL.md"), "utf8").replaceAll("\r\n", "\n");
+engine/test/skill-adds.test.ts:58:    expect(wrote).toContain(`${SKILLS_OUT}/hisho/skills/writing/SKILL.md`);
+engine/test/skill-adds.test.ts:59:    const composed = read(ws, `${SKILLS_OUT}/hisho/skills/writing/SKILL.md`);
+engine/test/skill-adds.test.ts:68:      expect(existsSync(join(ws, SKILLS_OUT, "hisho", "skills", skill, "SKILL.md")), skill).toBe(true);
+engine/test/skill-adds.test.ts:69:    expect(read(ws, `${SKILLS_OUT}/hisho/skills/deck-making/SKILL.md`)).toBe(builtin("hisho", "deck-making")); // 書き足しの無いスキルはそのまま
+engine/test/skill-adds.test.ts:74:    const m0 = mtime(`${SKILLS_OUT}/hisho/skills/writing/SKILL.md`);
+engine/test/skill-adds.test.ts:78:    expect(mtime(`${SKILLS_OUT}/hisho/skills/writing/SKILL.md`)).toBe(m0);
+engine/test/skill-adds.test.ts:81:    expect(writeSkillAdds(ws, win)).toEqual([`${SKILLS_OUT}/hisho/skills/writing/SKILL.md`]);
+engine/test/skill-adds.test.ts:82:    expect(read(ws, `${SKILLS_OUT}/hisho/skills/writing/SKILL.md`)).toContain("直した後の文");
+engine/test/skill-adds.test.ts:113:    const receivers = read(ws, `${SKILLS_OUT}/hisho/skills/receivers/SKILL.md`); // 書き足しの無いスキルも、写すときに段を外す
+engine/test/skill-adds.test.ts:120:    expect(read(ws2, `${SKILLS_OUT}/hisho/skills/receivers/SKILL.md`)).toContain("# 受信の部品");
+engine/test/template.test.ts:43:// エンジンのスキル（base/claude-code/plugins/<プラグイン>/skills/<スキル>/SKILL.md）も、道具に依らない文面の対象
+engine/test/template.test.ts:48:const neutral = [...pluginSkills, "base/common/AGENTS.md", "base/common/secretary.md"];
+engine/test/template.test.ts:53:      "base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md",
+engine/test/template.test.ts:54:      "base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md",
+engine/test/template.test.ts:55:      "base/claude-code/plugins/hisho-secretary/skills/knowledge/SKILL.md",
+engine/test/template.test.ts:56:      "base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md",
+engine/test/template.test.ts:57:      "base/claude-code/plugins/hisho-secretary/skills/scheduling/SKILL.md",
+engine/test/template.test.ts:58:      "base/claude-code/plugins/hisho/skills/deck-making/SKILL.md",
+engine/test/template.test.ts:59:      "base/claude-code/plugins/hisho/skills/receivers/SKILL.md",
+engine/test/template.test.ts:60:      "base/claude-code/plugins/hisho/skills/review-and-test/SKILL.md",
+engine/test/template.test.ts:61:      "base/claude-code/plugins/hisho/skills/sources/SKILL.md",
+engine/test/template.test.ts:62:      "base/claude-code/plugins/hisho/skills/writing/SKILL.md",
+engine/test/template.test.ts:64:      "base/common/secretary.md",
+engine/test/template.test.ts:92:    for (const rel of ["base/common/AGENTS.md", "base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md"]) {
+engine/test/template.test.ts:101:    const t = await text("base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md");
+engine/test/template.test.ts:107:  const checkups = () => text("base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md");
+engine/test/template.test.ts:161:    const t = await text("base/common/secretary.md");
+engine/test/template.test.ts:166:    const t = await text("base/common/secretary.md");
+engine/test/template.test.ts:227:    for (const m of pairs) expect(existsSync(new URL(`../../base/claude-code/plugins/${m[1]}/skills/${m[2]}/SKILL.md`, import.meta.url)), `${m[1]}:${m[2]}`).toBe(true)
+engine/test/template.test.ts:231:    const sec = await text("base/common/secretary.md");
+engine/test/template.test.ts:245:    const t = await text("base/common/secretary.md");
+engine/test/template.test.ts:248:    expect(await text("base/claude-code/plugins/hisho/skills/sources/SKILL.md")).not.toMatch(/archive_search`（place/);
+engine/test/template.test.ts:249:    for (const rel of ["base/common/AGENTS.md", "base/common/secretary.md", "base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md"]) expect(await text(r
+engine/test/template.test.ts:258:    const secretary = await text("base/common/secretary.md");
+engine/test/template.test.ts:265:    expect(t).toContain("書き足し"); // 本文は base/common/secretary.md（エンジンが前につなぐ）。ここは設定と書き足しの所だけ
+engine/test/todo-body-html.test.ts:190:    const rule = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8");
+engine/test/todo-body-html.test.ts:192:    for (const [name, text] of [["base/common/secretary.md", rule], ["docs/dev/design.md", doc]] as const) {
+engine/test/todo-body-html.test.ts:228:    for (const file of ["common/secretary.md", "claude-code/plugins/hisho/skills/deck-making/SKILL.md"]) {
+engine/test/todo-body-html.test.ts:236:    for (const { html } of cards("common/secretary.md")) {
+engine/test/todo-body-html.test.ts:244:    const md = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+engine/test/todo-body-html.test.ts:246:    const inCards = [...cards("common/secretary.md"), ...cards("claude-code/plugins/hisho/skills/deck-making/SKILL.md")];
+engine/test/tool-kits.test.ts:61:      expect(existsSync(join(toolRoot(id), "skills", id, "SKILL.md"))).toBe(true);
+engine/test/tool-kits.test.ts:87:      const file = join(skillRoot(plugin), "skills", skill, "SKILL.md");
+engine/test/version-guard.test.ts:167:  test("ワークスペースの agents/secretary/agent.md・CLAUDE.md・.claude/skills/x/SKILL.md", () => {
+engine/test/version-guard.test.ts:170:    allowed("Write", fp(join(ws, ".claude", "skills", "x", "SKILL.md")));
+tools/render/test/diagram.test.ts:11:const SKILL = join(import.meta.dir, "..", "skills", "diagram", "SKILL.md");
+tools/render/test/video.test.ts:151:    const path = join(SKILL_DIR, "SKILL.md");
+base/antigravity/antigravity.md:3:上の決まり（ワークスペース共通の決まり）は、道具に依らない言葉で書いてある。決まりが言う「対応表」はこの表で、Antigravity では次のように読み替える。数字や上限など動きを決める細かい点は、この表が正本。
+base/antigravity/antigravity.md:22:| `render:render`・`render:diagram`・`render:visual-design`・`render:explainer-video`・`github-watch:github-watch` のスキル | `render-render`・`render-diagram`・`render-visual-design`・`render-explainer-video`・`github-watch-github-watch` |
+base/claude-code/claude-code.md:3:決まり（`.hisho/AGENTS.md`）は、道具に依らない言葉で書いてある。Claude Code では、次のように読み替える。数字や上限など動きを決める細かい点は、この表が正本。
+base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md:31:- 先頭の設定（YAML）で、値が `` ` [ { " ' @ * - `` で始まるときや、値の途中に半角の「: 」があるときは、値を `"…"` で囲む（読めないと前の定義のまま動き、サーバーから知らせが届く）。
+base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:21:| D | `平日 07:00` | `仕組みとエージェントの動きの見直し：エージェントの動き（使用量の多さ、止まり・同じ失敗の繰り返し、定義と実際の動きのずれ、名前・モデル・effort の合わなさ、要らなくなった係）と、仕組み（サーバー・道具・決まり）の使いにくさを見る。会話のログは重いので、常設のエージェント（sonnet）に send で読ませて要点だけ受け取る（使い捨ての子は道具を持たず、ログを読めない）。定義・モデル・名前のように秘書が直せるもの
+base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:49:見た目で決まるもの（図・レイアウト・見出しの文言）は、作り込む前に候補を静止画で並べ、おすすめを添えてユーザーに選んでもらう。選ぶまでは作り込まない。
+base/claude-code/plugins/hisho/skills/receivers/SKILL.md:107:- 確かめるのは動き。新しい行が入る・同じ行は入らない・失敗が正しい種類の `ReadError` になる・守りの外の道を断る・`newsCondition` が入れた行を拾う、など。
+base/claude-code/plugins/hisho/skills/review-and-test/SKILL.md:17:- **指摘を出させるとき**：「わざとそうしている可能性（前例・リポジトリの決まり・CI と同じ条件での動き）」を考えてから指摘にさせる。手元だけで落ちたものは、手元の環境（道具の版など）を疑い、版をそろえて確かめるまで「未確認」と書かせる。
+base/claude-code/plugins/hisho/skills/review-and-test/SKILL.md:28:- 守る対象の処理を壊すと落ちることまで確かめる。壊す場所は、動きを守るもの（時刻の計算・断るべき入力を断る・数え落とさない・失敗のときの扱いなど）に絞り、表記だけのもの（0 埋め・言い回し）は壊さない。壊したときは、そこに関わるテストだけを流す（1 つ落ちれば足りる）。
+base/claude-code/plugins/hisho/skills/review-and-test/SKILL.md:35:- 見た目だけの直し（画面の配置・文言・色など）は、画面の写真で確かめればよい。上のレビューと壊すテストは、動き（サーバー・データ・ふるまいの決まり）を変えるときにかける。
+base/claude-code/plugins/hisho/skills/writing/SKILL.md:37:- 顧客の問いへの答えは、結論と前提だけ。どう直すか（実装の中身）、起きうる動きの列挙、確かめきれていない社内の懸念は書かない（社内で確かめる観点にする）。
+base/codex/codex.md:3:上の決まり（ワークスペース共通の決まり）は、道具に依らない言葉で書いてある。決まりが言う「対応表」はこの表で、Codex では次のように読み替える。数字や上限など動きを決める細かい点は、この表が正本。
+base/codex/codex.md:22:| `render:render`・`render:diagram`・`render:visual-design`・`render:explainer-video`・`github-watch:github-watch` のスキル | `render-render`・`render-diagram`・`render-visual-design`・`render-explainer-video`・`github-watch-github-watch` |
+base/common/AGENTS.md:58:- 見た目で決まるもの（録画・画像・画面など）は、作り込む前に候補を静止画で並べ、おすすめを添えてユーザーに選んでもらう。選ぶまでは作り込まない。
+base/common/AGENTS.md:106:- 待ち受けは自分で張る。出来事が起きたら終わるコマンドは、`watch_add` で動かす（会話とは別のプロセスで動き、すぐ戻る。終わるか時間切れになると知らせが 1 回届く。処理したら張り直す。上限は既定 30 分・最長 2 時間で、待つ時間より長い上限を付ける）。1 行ごとに知らせが要るなら、対応表の「1 行ごとに知らせる見張り」に従う。時刻で待つ・間隔で合図を受けるのは、自分宛てのリマインド（`remind_add`。サーバーが届ける）。画面の一覧に出る説明に、何を待つかを書く。
+docs/customize.md:12:版のフォルダ（家の `versions/`）の中は、更新のたびに入れ替わるので、エージェントが書き換えても残りません。動きを変えたいときは、`agents/secretary/agent.md`（Claude Code なら `CLAUDE.md` も）への書き足しか、スキルへの書き足し（次章）で足してください。何が入れ替わり、何があなたのものかは [how-it-works.md](how-it-works.md) の 4 章に図があります。
+docs/customize.md:45:- 知らないプラグイン名・スキル名は、起動のときに `data/server.log` に [警告] として出ます。そのときは組み込みのスキルのまま動きます。
+docs/customize.md:75:| `render` | `render`・`diagram`・`video` | `render`：この PC の HTML（画面の見本・カード・比較表）を指定幅で撮って PNG にする。`diagram`：JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にする。`video`：HTML の Canvas の絵を説明動画（mp4・webm）にする（ffmpeg が要る。声は任意で edge-tts。文章が Microsoft へ送られる） |
+docs/dev/design.md:59:- **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`：この PC の HTML を PNG に撮る。`diagram`：JSON の指定から関係の図を PNG にする。撮る所は `render` と同じコード。`video`：Canvas の HTML を説明動画にする。ブラウザの探し方は `render` と同じで、ffmpeg・edge-tts は同梱しない。
+docs/dev/design.md:82:- **気づく**：`hisho update` と `setup.ts` は `current` を向け直すだけで、サーバーは古い版のまま動き続ける。エンジン（`hisho start` の見守りつきで、版の写しから動いているときだけ。`hisho run` は見ない）は、30 秒ごとに `drifted()`（`current` の実の先が自分の版のフォルダと違う。読めない・版の写しの外・先が悪い版＝ずれていない）を見る（`lib/boot/update-watch.ts`）。ずれに気づいたら、全会話が手すき（作業中・許可のカード・起動待ちなし）
+docs/dev/design.md:204:- 問いのカードは、確認メモではなく、経緯を知らないユーザーが 1 枚で全体像・前後の違い・影響をつかめる説明ページにする。構成・流れ・前後の比較・違い・影響が関わる判断は図解か動画で見せ、比較表で代えない。これは指示（`base/common/secretary.md` の「問いのカード」）で求め、機械の検査にはしない（分かりやすいかは HTML の形から判定できない）。書き手は指示の見本の水準を真似るので、見本はスタイル・前提・図・比較表を揃える。
+docs/dev/design.md:255:| D | `平日 07:00` | 仕組みとエージェントの動きの見直し（手順は文に全文） |
+docs/dev/design.md:306:説明は自由な HTML と CSS（`style` 要素・属性、SVG、画像、動画、表）で書く。許可リストは使わず、危ないものだけを禁じる（`public/js/card-safe.js`。script・`on*`・`javascript:`・外の読み込み・`@import`・`@font-face`・`@property`・`iframe`・`object`・`embed`・`form`・`meta`・`link`・`base` など）。サーバー（`lib/core/card-media.ts`）は理由を付けて断り、画面（`views/card-
+docs/dev/design.md:335:### 判断カードの画像と動画（写しと配信）
+docs/dev/design.md:337:- **写し**（`lib/core/card-media.ts`）：カードの `html` の `src`・`poster` にある画像と動画は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写し済みの `/api/media/…` は、写しがあればそのまま通る。`img`・`video` には現物かイメージか（`data-shows`）が要る。
+docs/dev/design.md:338:- 画像は png・jpg（jpeg）・webp・gif で 10MB まで、動画は mp4・webm で 50MB まで。SVG は PNG にして渡す。パスはワークスペースから解き（外も可）、読む前に「画面でファイルを開く」と同じ断り（秘密の置き場所・UNC・デバイス。リンクの実体も確かめる）を通す。1 つでも断れば、その呼び出しは何も保存しない。`report` の `decision` も同じ断りをかけるが、写さない（写すのは秘書の `node_edit`）。
+docs/how-it-works.md:27:- 会話は前の続きを覚えています。手すきが続くと会話は休止しますが、話しかけられれば起きて続きから動きます。
+docs/how-it-works.md:78:`hisho update` は版の写しを家に作り、`current` を向け直します。動いているエンジンはそれに気づき、全員の会話が手すきになったところで起こし直して新しい版に移ります（手すきにならなくても、気づいてから最長 30 分です）。新しい版が起きなかったときは、古い版のまま動き続け、秘書に知らせます。手順と戻し方は [usage.md](usage.md) の 6 章です。
+docs/install.md:20:- **実行体**：秘書とエージェントの会話を動かす CLI です。Claude Code・Codex・Antigravity のどれか 1 つがあれば動きます。どれが要るわけでもありません。入れ方・ログイン・選び方は [runtimes.md](runtimes.md) にあります。
+docs/runtimes.md:3:実行体は、秘書とエージェントの会話を動かす CLI です。hisho は 3 つに対応しています。どれか 1 つがこの PC にあれば動きます。Claude Code が必須ということはありません。
+docs/runtimes.md:11:`runtime:` を書かないエージェントは `claude-code` で動きます（既定）。実行体は、エージェントごとに `agent.md` の先頭の `runtime:` で選びます。秘書の分は `hisho init` が書きます。
+docs/runtimes.md:60:- **古い版の注意**：Claude Code が hisho の使う Agent SDK の組より古いときは、起動のときに知らせます（動きは止めません）。
+docs/runtimes.md:128:4. 1 つも使えないとき、複数あって `--no-ask` を付け、`claude-code` が使えないときは、`runtime:` を決めずに進みます。`runtime:` が無い秘書は `claude-code` で動くので、そのままでは動きません。見つからない旨の行が出るので、`--runtime` で選ぶか、`--no-ask` なしで `hisho init` を打ち直します。
+docs/usage.md:65:- **説明動画を作る**：同じ道具の `video` が、HTML の Canvas に描いた絵を mp4 か webm（50MB まで）にします。問いのカードの `html` の `video` にそのまま使えます。指定しなければ字幕の入った無音の動画です。Chrome か Edge などのブラウザ、ffmpeg、日本語の書体が要り、hisho は同梱も自動の導入もしません。有無と入れ方は `video doctor` で分かります（この道具を選んだエージェントに頼むと実行します）。声を付けるときは edge-tts（Python の道具）も要ります。**
+docs/usage.md:91:- 新しい版が起きなかったとき（落ちた・約 60 秒たっても動き出さない）は、古い版でそのまま動き続け、秘書に知らせます。その版は「悪い版」として家の `bad-versions.json` に控え、自動では移りません。理由は `<ワークスペース>/data/server.log` の引き継ぎの行です。直したものに移したいときは、`hisho update --to <版>` で明示すると、控えが外れて移ります。
+tools/render/skills/render/SKILL.md:10:自分で HTML を書く画像（画面の見本・カード・比較表など）がこのコマンド。循環・前後・受け渡し・分岐・時系列・分解・数字の関係の図は、HTML を書かず `diagram`（`render:diagram` のスキル）を使う。動きや順番を見せる動画は `video`（`render:explainer-video` のスキル）。
+==> tools/render/skills/diagram/SKILL.md <==
+---
+name: diagram
+description: 関係の図（循環する手順・変化の前後・担当の受け渡し・条件分岐・時系列のやりとり・全体の分解・大きな数字）を PNG にするときの手順。形を図で説明したいとき、問いのカードやチャットに図解の画像を付けたいときに使う。JSON の指定を書けば配置は道具が決める。コマンドは diagram。画面の見本・カード・比較表の画像は render を使う。
+---
+
+
+==> tools/render/skills/render/SKILL.md <==
+---
+name: render
+description: この PC の HTML ファイルを開いて PNG に撮るときの手順。資料の案やページの画像を作り、Todo に貼って見比べたいとき、画面の見本・カード・比較表を PNG にして、チャットや Todo に貼るときに使う。コマンドは render。循環・前後・受け渡し・分岐・時系列・分解・数字の図は diagram を使う。
+---
+
+1:- **「とりあえず」で人の葉を立てない。** 立てるのは、ユーザー本人の作業か、ユーザーの判断が要ることが**自明な**ものだけ。やることがあるか分からないもの（手すきの人がいる・自分宛てか確かめられない投稿など）は、作業の葉を立てず、問いのカードで聞いて、答えを受けてから立てる（確かめるための問いのカードの `decide` は、この制限に当たらない）。まだユーザーのボールでないもの（行く
+12:- **チャットで質問や指摘を受けて、裏で調査・確認に入るときは、無言で待たせない。** 先に「確認します。」とだけ `chat_post` で返してから調べる（サブエージェントなどに渡すのはその後）。付け先は無し（`todos: []`）。ノードに付けるのは、該当ノードがはっきりしていて、付けても進み方に影響しないときだけ。
+13:  - **問いのカード（`decide` など）に回答が届いたときは、これに当たらない。** 回答を受けて裏の作業や調べものに入るときも、「確認します。」を含めて受け答えは送らない（上の「回答と聞き直し」）。
+14:- **選んでもらうときは、チャットに選択肢を並べず、ノードの問いのカードで出す。** 細かい確認・質問も、議論の途中で新しい選択肢が出たときも同じ。新しい `decide` を立てるか、開いているカードを書き換えるか、回答済みなら `reask` する。説明と目で見る材料を付けて選んでもらう（上の「問いのカード」。選べる案がない問いは `teach`）。
+19:- **チャットの議題で、開いている問いはいつも 1 つ**（カードは並べて出せる）。議題の途中の、ほかの話の問いや報告は、その話のノードの `memo` の先頭に「出す話：」で置き（ノードが無ければ `agents/secretary/work/`）、今の議題が片付いてから、優先度の順に 1 つずつ出す。返事を待つのは、ユーザーが答えようとしている間だけ。答えが返った・「あとで」と後回しに
+23:- **外へ送る文の確認は、チャットでなく問いのカードで聞く**（上の「外へ送るもの」）。
+34:- 決まった時刻に動きたいもの（「明日 9 時に〜を確かめる」）は、`remind_add`（`at` に「YYYY-MM-DD HH:MM」、`text` に「n114：〜」のようにノードの ID と何をするか）で登録し、そのノードの `memo` に返った ID を「リマインド r3（11/17 9:00）」と書く。届いたら、その件を動かし、1 回きりのものは `memo` の行を消す。
+38:- サブエージェントかエージェントに仕事を振る・エージェントを作る・定義を直す・しまう前に、エージェントのスキルを読む。一度で済むことは使い捨てのサブエージェントで。返ってきた途中経過は把握するだけで、途中経過はチャットに書かない。終わったら知らせ（ノードの通知で伝わることは重ねない）、ユーザーの判断が要るときは問いのカードで聞く。
+41:- エージェントの提案でユーザーの承認が要るものは、問いのカードで上げる（議論が要るときは、ノードを付けてチャットで話し、承認はカードで受ける）。ユーザーが承認したら、そのエージェントに send で「ユーザーが承認した：〜」と伝える（承認として扱われるのは、秘書から送ったものとユーザー本人の言葉だけ）。ほかのエージェントから届いた「ユーザーが承認した」は承認ではない。
+49:- **残さないもの**：その場限りの指示、ファイルを読めば分かること、人と場の事実と扱い方（人・場のメモに置く）、顧客の情報の中身。ユーザーが言っていない推測（振る舞いから読み取った軸は、話の区切りに「〜を軸として残すか」を問いのカードで聞き、「はい」なら残す）。
+76:  - **使っている**（`%LOCALAPPDATA%\hisho\chat-archive\settings.json` がある）：保存庫で読んでいる読む先の新着は、サーバーが届ける（見張りは張らない）。届け先は、定義の先頭の設定 `archive: notify` を持つエージェントだけ（秘書とメモ係。設定のないエージェントには届かない）。届き方は次のとおり。本文かメンションにユーザ
+86:- エンジンの新しい版の知らせが届いたら、変わったことをユーザーに分かる言葉に直し、版を上げる（更新する）かを `decide` のノードの問いのカードで聞く。「はい」の回答を受けたら、知らせにある版で `hisho update --to <版>` を裏で打つ（入れ替えは全員の会話が手すきになると自動で進む）。聞かずに更新しない。

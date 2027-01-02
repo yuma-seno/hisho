@@ -1,0 +1,54 @@
+base/antigravity/antigravity.md:22:| `render:render`・`render:diagram`・`render:visual-design`・`render:explainer-video`・`github-watch:github-watch` のスキル | `render-render`・`render-diagram`・`render-visual-design`・`render-exp
+base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:86:  "html": "<p class=\"desc-action\">どの案で仕上げるか。</p><p>問い合わせ対応の見直しの資料を 4 案作った。見せ方と目的の捉え方が案ごとに違う。おすすめは A（決めるのは 10 分の会議の場のため）。</p><div class=\"desc-grid\"><figure
+base/codex/codex.md:22:| `render:render`・`render:diagram`・`render:visual-design`・`render:explainer-video`・`github-watch:github-watch` のスキル | `render-render`・`render-diagram`・`render-visual-design`・`render-explainer-video
+docs/customize.md:75:| `render` | `render`・`diagram`・`video` | `render`：この PC の HTML（画面の見本・カード・比較表）を指定幅で撮って PNG にする。`diagram`：JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にする。`video`：HTML の Canvas の絵を説明動画（mp4・webm）にする（ff
+docs/dev/design.md:59:- **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`：この PC の HTML を PNG に撮る。`diagram`：JSON の指定から関係の図を PNG にする。撮る所は `render` と同じコー
+docs/dev/design.md:204:- 問いのカードは、確認メモではなく、経緯を知らないユーザーが 1 枚で全体像・前後の違い・影響をつかめる説明ページにする。構成・流れ・前後の比較・違い・影響が関わる判断は図解か動画で見せ、比較表で代えない。これは指示（`base/common/secretary.md` の「問いのカード」）で求め、機械の検査にはしない（分かりやすいかは HTML の形から判定できない）。書き手は指示の見本
+docs/dev/design.md:306:説明は自由な HTML と CSS（`style` 要素・属性、SVG、画像、動画、表）で書く。許可リストは使わず、危ないものだけを禁じる（`public/js/card-safe.js`。script・`on*`・`javascript:`・外の読み込み・`@import`・`@font-face`・`@property`・`iframe`・`object`・`embed`・`form`・
+docs/dev/design.md:335:### 判断カードの画像と動画（写しと配信）
+docs/dev/design.md:337:- **写し**（`lib/core/card-media.ts`）：カードの `html` の `src`・`poster` にある画像と動画は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写
+docs/dev/design.md:338:- 画像は png・jpg（jpeg）・webp・gif で 10MB まで、動画は mp4・webm で 50MB まで。SVG は PNG にして渡す。パスはワークスペースから解き（外も可）、読む前に「画面でファイルを開く」と同じ断り（秘密の置き場所・UNC・デバイス。リンクの実体も確かめる）を通す。1 つでも断れば、その呼び出しは何も保存しない。`report` の `decision
+docs/usage.md:65:- **説明動画を作る**：同じ道具の `video` が、HTML の Canvas に描いた絵を mp4 か webm（50MB まで）にします。問いのカードの `html` の `video` にそのまま使えます。指定しなければ字幕の入った無音の動画です。Chrome か Edge などのブラウザ、ffmpeg、日本語の書体が要り、hisho は同梱も自動の導入もしません。有無と入れ方は `vid
+engine/lib/core/card-media.ts:1:// 判断カードの説明（card.html）を保存の前に確かめ、画像と動画を机の media/<sha256>.<拡張子> に写して、参照を /api/media/<名前> にする。
+engine/lib/core/card-media.ts:22:  video: { label: "動画", exts: ["mp4", "webm"], max: 50 * MB },
+engine/lib/core/card-media.ts:34:// 説明を読んで、直す所（problems）と、写すファイルの参照（sources：値 → 画像か動画か）を返す
+engine/lib/core/card-media.ts:39:  let figures = 0; // 札（data-shows）のある figure の中にいる数
+engine/lib/core/card-media.ts:49:        const shows = attrs.get("data-shows");
+engine/lib/core/card-media.ts:50:        if (shows !== undefined && !Object.hasOwn(SHOWS, shows)) add(`data-shows は ${Object.keys(SHOWS).join("・")} のどちらか`);
+engine/lib/core/card-media.ts:55:        if ((tag === "img" || tag === "video") && shows === undefined && !figures) add(`<${tag}> に、現物かイメージか（data-shows="actual" か "mockup"。囲む figure に書いてもよい）がありません`);
+engine/lib/core/card-upgrade.ts:58:const shows = (m: Old) => (m.shows ? ` data-shows="${esc(m.shows)}"` : "");
+engine/lib/core/card-upgrade.ts:76:  video: (m) => `<figure${shows(m)}><video src="${esc(m.src)}"${m.poster ? ` poster="${esc(m.poster)}"` : ""} controls muted playsinline preload="metadata"></video><figcaption>${esc(m.c
+engine/lib/core/tools.ts:252:        await readMedia(card, ctx.workspace); // html の危ないものと画像・動画のファイルもここで断る。写すのは node_edit（ここでは何も書かない）
+engine/lib/core/tools.ts:419:        // 画像と動画の読み込みは、unseen より前に済ませる（読んでいない書き込みの確かめと保存の間に、待ちを入れない）
+engine/lib/web/media.ts:1:// /api/media/<名前>：判断カードの画像と動画の写し（core/card-media.ts）を配る。動画を途中から再生できるように、Range に答える
+engine/public/js/card-safe.js:56:// 画像と動画には、現物かイメージかを書く（自分か、囲む figure の data-shows）。画面が札を付ける
+engine/public/js/views/card-desc.js:75:  for (const el of root.querySelectorAll("[data-shows]")) {
+engine/public/js/views/flow-side.js:186:  // 説明は、中身が変わったときだけ作り直す（読んでいた位置と再生中の動画を保つ）
+engine/test/agent-skills.test.ts:76:const TOOLS = ["github-watch-github-watch", "render-diagram", "render-explainer-video", "render-render", "render-visual-design"];
+engine/test/card-media.test.ts:1:// 判断材料の画像と動画：保存のときに机の media/ へ写し、/api/media/ で配る（#566）
+engine/test/card-media.test.ts:22:// 説明（html）の中の画像と動画。現物かイメージかは data-shows で書く（figure に書いてもよい）
+engine/test/card-media.test.ts:23:const images = (...srcs: string[]) => srcs.map((s) => `<figure data-shows="actual"><img src="${s}" alt="説明"></figure>`).join("");
+engine/test/card-media.test.ts:24:const video = (src: string, poster?: string) => `<figure data-shows="mockup"><video src="${src}"${poster ? ` poster="${poster}"` : ""} controls></video></figure>`;
+engine/test/card-media.test.ts:29:// 問いの説明に画像・動画を足した判断を 1 件足す
+engine/test/card-media.test.ts:36:describe("説明の画像と動画の写し", () => {
+engine/test/card-media.test.ts:37:  test("画像・動画・ポスターを desk/media/<sha256>.<拡張子> に写し、説明は /api/media/ を指す", async () => {
+engine/test/card-media.test.ts:83:    ["画像の欄に動画", images("a.mp4"), "png"],
+engine/test/card-media.test.ts:84:    ["動画の欄に画像", video("a.png"), "mp4"],
+engine/test/card-media.test.ts:85:    ["ポスターに動画", video("a.mp4", "a.mp4"), "png"],
+engine/test/card-media.test.ts:208:    ["外の画像", '<img data-shows="actual" src="https://example.com/x.png">', "src は外を読めない"],
+engine/test/card-media.test.ts:218:    ["現物かイメージかのない画像", '<img src="a.png">', "data-shows"],
+engine/test/card-upgrade.test.ts:23:    { type: "video", shows: "actual", src: "work/a.mp4", caption: "動画の説明" },
+engine/test/card-upgrade.test.ts:37:    for (const text of ["これまでの話", "困っている点", "どれで出すか", "結果エー", "良い点ビー", "危うさエー", "勧める理由", "待つ間の作業", "未確認の点", "表の題", "列エー", "行の名", "升ビー", "工程エー", "工程ビー", "2026-01-09", "締め切りの印", "work/a.
+engine/test/flow-logic.test.ts:217:    const html = `${askHtml("問い")}<table><tr><th>費用</th><td>10 万円</td></tr></table><div class="desc-gantt" data-from="2026-12-01" data-to="2026-12-31"></div><figure data-shows="actual">
+engine/test/node-report.test.ts:79:    put(join(d.workspace, "cards", "image.json"), { ...CARD, html: `${CARD.html}<figure data-shows="actual"><img src="${src}" alt="説明"></figure>` });
+engine/test/todo-body-html.test.ts:238:      expect(html).toMatch(/<svg|<img|<video/);
+package.json:4:  "description": "hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り・HTML の撮影と図解・説明動画）",
+tools/render/skills/diagram/SKILL.md:51:- 問いのカード：`html` に `<img data-shows="mockup" src="PNG のパス" alt="説明">` と書く。
+tools/render/skills/render/SKILL.md:10:自分で HTML を書く画像（画面の見本・カード・比較表など）がこのコマンド。循環・前後・受け渡し・分岐・時系列・分解・数字の関係の図は、HTML を書かず `diagram`（`render:diagram` のスキル）を使う。動きや順番を見せる動画は `video`（`render:explainer-video` のスキル）。
+tools/render/test/video.test.ts:12:const SKILL_DIR = join(import.meta.dir, "..", "skills", "explainer-video");
+tools/render/test/video.test.ts:152:    expect(existsSync(path), "explainer-video のスキルがある").toBe(true);
+tools/render/test/video.test.ts:155:  test("名前は explainer-video。検査・プレビュー・ワークスペースの置き場所・外部への送信を書き、ライセンスを引き継ぐ", () => {
+tools/render/test/video.test.ts:156:    for (const word of ["name: explainer-video", "video doctor", "video init", "video check", "video make", "sheet.png", "agents/secretary/work/", "Microsoft", "秘密"]) expect(skill()).t
+tools/render/test/video.test.ts:199:    // 説明（card.html）に、現物の動画として書いたものが、写しに入ること
+tools/render/test/video.test.ts:200:    const { copies } = await readMedia({ html: `<figure data-shows="actual"><video src="${file}"></video></figure>`, options: [], recommend: "" } as never, dir);
+tools/render/test/video.test.ts:220:  test("50MB を超える動画は、理由を出して失敗し、何も書かない", async () => {
