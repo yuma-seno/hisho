@@ -2,6 +2,7 @@
 import { marked } from "/vendor/marked.js";
 import { $, copyText, div, esc, h, icon, iconBtn, toast } from "./util.js";
 import { send } from "./conn.js";
+import { openModal } from "./nav.js";
 import { copyForm, localPath } from "./path.js";
 import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";
 // 本文に書かれた画像のパスを絵にするかどうか・文中のファイルのパス・押したときの行き先（画像・文字のファイルは画面、ほかはアプリ）は md-link-logic.js
@@ -154,7 +155,7 @@ function openSvg(svg) {
   box.innerHTML = svg;
   fitSvg(box.querySelector("svg"), 1.5);
   $("fileBody").replaceChildren(box);
-  if (!$("file").open) $("file").showModal();
+  openModal($("file"));
 }
 
 // ---------------- 文中のファイルのパス（押すと、画像と文字のファイルは画面で、ほかはアプリで開く） ----------------
@@ -271,7 +272,7 @@ export async function openFile(path) {
   $("fileOpen").hidden = false;
   zoomStop(); // 前の画像のバーを隠す（画像なら、読み終わってから 100% で出し直す）
   $("fileBody").replaceChildren(div("empty", "読み込み中…"));
-  if (!$("file").open) $("file").showModal();
+  openModal($("file"));
   try {
     if (IMAGE_EXT.test(path)) {
       // 開くたびに別の URL にする（同じ URL だと、ブラウザがこのページで前に読んだ画像を使い回し、上書きされても前の画像が出る）

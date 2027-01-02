@@ -1,15 +1,16 @@
-// ワークスペースの画面の骨組み：行き先（URL の # 以降）・左の列（PC）と下のタブ（スマホ）・見出し。
-// 行き先：#/chat・#/chat/<m の ID>（飛んだら #/chat に戻す）・#/flow[/<ノードの ID>]・#/yours・#/changes[/<ノードの ID>]（仕事の 3 つのタブ。#/todo/<ID>・#/tasks/<ID> は前の版の行き先）・#/agents・#/agents/<名前>・#/retired/<名前>（しまったもの）・#/settings
-// 「戻る」はブラウザーの履歴のまま（画面を移るたびに # が変わるので、戻るで前の画面に戻る）
+// ワークスペースの画面の骨組み：行き先（URL の # 以降。書き方は route.js）・左の列（PC）と下のタブ（スマホ）・見出し。
+// 画面の移り方と「戻る」の決まりは nav.js
 import { connect, on, resumeEvents, revive, send } from "./conn.js";
-import { backdropCloses, basePlan, shouldRender } from "./dlg-nav.js";
+import { backdropCloses } from "./dlg-nav.js";
+import * as nav from "./nav.js";
 import { syncPush } from "./push.js";
-import { canonical, canonicalFix, chatJumpId, parse } from "./route.js";
+import { parse, placeOf } from "./route.js";
 import { S, agentOf, agentsInOrder, cardsFor, dotOf, isOldAgent, isPinned, onState } from "./state.js";
 import { railUsageBox, usageKey } from "./usage.js";
 import { $, avatar, esc, h, icon, store, toast } from "./util.js";
 import * as agentsView from "./views/agents.js";
 import * as flowView from "./views/flow.js";
+import * as nodePane from "./views/node-pane.js";
 import * as chatView from "./views/chat.js";
 import * as retiredView from "./views/retired.js";
 import * as settingsView from "./views/settings.js";
@@ -17,9 +18,9 @@ import * as talkView from "./views/talk.js";
 
 // 左の列・下のタブに並ぶ画面（左の列では、エージェントだけ下の段にする）
 const TABS = [
-  ["flow", "仕事", "flow", "#/flow"],
-  ["talk", "チャット", "chat", "#/chat"],
-  ["agents", "エージェント", "agents", "#/agents"],
+  ["flow", "仕事", "flow", () => (store.get("work.tab") === "list" ? "#/yours" : "#/flow")], // 最後に見ていたほうを開く
+  ["talk", "チャット", "chat", () => "#/chat"],
+  ["agents", "エージェント", "agents", () => "#/agents"],
 ];
 // 画面ごとの受け持ちと、どのタブに属するか。detail は「戻る」のある画面（スマホでは下のタブを隠す）。
 // talk は秘書とのチャット、chat はエージェントの会話（前の版からの名前）
@@ -32,29 +33,19 @@ const VIEWS = {
   settings: { mod: settingsView, tab: "", detail: true },
 };
 
-// ---------------- 行き先 ----------------
-
-
-let shown = parse(location.hash); // 出している画面の行き先
-let shownHash = ""; // 画面を出したときの URL
-let active = null; // 今の画面の受け持ち
-let renderedHash = null; // 最後に描いた URL の #（hashchange と popstate の二重の描き直しを避ける）
-
-export function go(hash, replace = false) {
-  if (location.hash === hash) return render();
-  if (replace) history.replaceState(null, "", hash), render();
-  else location.hash = hash;
-}
-
 // ---------------- 見出し・画面の入れ物 ----------------
 
 const viewEl = $("view");
+let shown = parse(location.hash); // 出している画面の行き先
+let shownVisit = null; // 出している画面を開いた回（nav.js）
+let active = null; // 今の画面の受け持ち
+const positions = new Map(); // 回 → 読んでいた位置（受け持ちが position() で返したもの）
 let scrollEl = null;
 let scrollKey = "";
 const scrollPos = {};
 const ui = {
   view: viewEl,
-  go,
+  go: (hash, replace = false) => nav.goPlace(hash, { replace }),
   // 見出し。back は戻る先（スマホで出す。PC でも詳しい画面では出す）
   setHead({ title = "", sub = "", back = null, actions = [] }) {
     $("title").textContent = title;
@@ -80,51 +71,37 @@ const ui = {
     return scrollEl;
   },
 };
-// 戻るボタン：この画面の中で移ってきたなら履歴を戻る（読んでいた所に戻る）。通知などから直接開いたなら、親の画面へ移る
-let moves = 0;
-addEventListener("hashchange", () => moves++);
-$("backBtn").onclick = () => (moves > 0 ? history.back() : go($("backBtn").dataset.to || "#/flow", true));
+$("backBtn").onclick = () => nav.up($("backBtn").dataset.to || "#/flow");
 
-// 画面を出す
-function showScreen(r, want) {
-  shown = r;
-  shownHash = want;
+// 画面を出す。keep は、この回に読んでいた位置
+function showScreen(r, keep) {
   const v = VIEWS[r.view];
   if (active && active !== v.mod) active.leave?.();
   if (active !== v.mod) (scrollEl = null), (scrollKey = "");
   active = v.mod;
   document.body.classList.toggle("detail", !!v.detail);
   document.body.dataset.view = r.view;
-  renderTabs();
-  v.mod.show(r, ui);
+  v.mod.show(r, ui, keep);
 }
 
-function render() {
-  renderNow();
-  renderedHash = location.hash;
-}
-function renderNow() {
+// いまの URL を画面にする（nav.js が、履歴が動くたびに呼ぶ）。focus はチャットの飛び先。
+// 同じ回の同じ場所なら描き直さず、上に重ねたもの（詳細・パネル）だけを合わせる
+function render({ focus = null } = {}) {
   const r = parse(location.hash);
-  const want = canonical(r);
-  const v = VIEWS[r.view];
-  const plan = basePlan(r, want, { sameView: active === v.mod, shownHash });
-  const fix = canonicalFix(plan, want); // 行き先の書き方をそろえる（飛ぶ ID は、飛んだあと URL から外す）
-  if (location.hash !== fix) history.replaceState(history.state, "", fix);
-  // 同じ行き先に戻っただけなら、描き直さない（チャットの読んでいた位置を保つ）
-  if (plan.act === "keep") return renderTabs();
-  if (plan.act === "jump") return (shownHash = plan.hash), v.mod.jump(r.focus); // チャットが出ているときの #/chat/<ID>：飛ぶだけ
-  showScreen(r, plan.hash);
+  const visit = nav.visit();
+  if (visit !== shownVisit || placeOf(r) !== placeOf(shown)) {
+    const at = active?.position?.();
+    if (at) positions.set(shownVisit, at);
+    else positions.delete(shownVisit);
+    shownVisit = visit;
+    shown = r;
+    if (r.view === "flow") store.set("work.tab", r.tab);
+    showScreen({ ...r, focus }, focus ? undefined : positions.get(visit));
+  } else if (focus) active.jump(focus);
+  renderTabs();
+  nodePane.update(r);
+  active.overlay?.(r);
 }
-for (const type of ["hashchange", "popstate"]) addEventListener(type, () => shouldRender(type, renderedHash, location.hash) && render());
-// チャットが出ているとき、チャットの中のメッセージのリンク（#/chat/<ID>）は、ハッシュを変えずにその場で飛ぶ（履歴に同じ #/chat が重ならず、URL に古い ID が残らない）
-document.addEventListener("click", (e) => {
-  if (active !== talkView || e.defaultPrevented) return;
-  const a = e.target.closest?.("a[href]");
-  const id = a && chatJumpId(a.getAttribute("href"), e);
-  if (!id) return;
-  e.preventDefault();
-  talkView.jump(id);
-});
 
 // ---------------- 左の列（PC）・下のタブ（スマホ） ----------------
 
@@ -146,9 +123,9 @@ function setHtml(id, html) {
 
 function renderTabs() {
   const tab = VIEWS[shown.view]?.tab ?? "";
-  const links = TABS.map(([k, label, ic, href]) => {
+  const links = TABS.map(([k, label, ic, to]) => {
     const [n, cls] = badgeOf(k);
-    return `<a href="${href}" class="tab ${tab === k ? "on" : ""}" data-tab="${k}">${icon(ic)}<span class="tab-label">${label}</span>${badge(n, cls)}</a>`;
+    return `<a href="${to()}" class="tab ${tab === k ? "on" : ""}" data-tab="${k}">${icon(ic)}<span class="tab-label">${label}</span>${badge(n, cls)}</a>`;
   });
   setHtml("tabbar", links.join(""));
   setHtml("railTabs", links.slice(0, -1).join("")); // 左の列のタブは、エージェント以外（エージェントは下の段）
@@ -357,13 +334,14 @@ onState((what) => {
   }
   renderTabs();
   active?.refresh?.(what, shown, ui);
+  nodePane.refresh(what);
 });
 
 // 通知を押したとき、開いている画面をその行き先へ移す（Service Worker から届く）
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
   navigator.serviceWorker.addEventListener("message", (e) => {
-    if (e.data?.type === "open" && typeof e.data.url === "string") go(new URL(e.data.url, location.href).hash || "#/flow");
+    if (e.data?.type === "open" && typeof e.data.url === "string") nav.open(new URL(e.data.url, location.href).hash || "#/flow");
   });
 }
 
@@ -371,7 +349,7 @@ on("toast", (m) => toast(m.text));
 on("@open", () => syncPush().catch(() => {}));
 
 // 相対時刻（「5分前」など）を古くしない
-setInterval(() => (renderTabs(), active?.refresh?.("tick", shown, ui)), 60_000);
+setInterval(() => (renderTabs(), active?.refresh?.("tick", shown, ui), nodePane.refresh("tick")), 60_000);
 
 // Esc：出ているメニューを閉じる（画像・図の拡大や検索は native の dialog が自分で閉じる。開いていれば、そちらが先）
 document.addEventListener("keydown", (e) => {
@@ -383,7 +361,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "," || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.isComposing) return;
   if (e.target?.closest?.("input, textarea, select")) return;
   e.preventDefault();
-  if (location.hash !== "#/settings") go("#/settings");
+  nav.goPlace("#/settings");
 });
 // native の dialog（会話の検索・チャットの検索・日時・使用量・ファイル）も、外側（背景）の押下で閉じる
 for (const d of document.querySelectorAll("dialog")) backdropCloses(d);
@@ -392,7 +370,8 @@ document.addEventListener("click", (e) => {
 });
 
 renderConn();
-render();
+nodePane.init(flowView.reveal);
+nav.start(render);
 connect();
 resumeEvents(document, window, revive); // 裏から戻ったとき、つなぎが死んでいればすぐつなぎ直す（conn.js）
 window.__appReady = true; // 起きた（boot.js の見張りに知らせる。自動の読み込み直しの数も消す）

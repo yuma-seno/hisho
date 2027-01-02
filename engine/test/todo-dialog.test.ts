@@ -2,17 +2,9 @@
 // native のダイアログ（会話の検索・ファイル・日時・使用量）は、× を右上に置き、外側の押下で閉じる（DOM を立てず、関数を直接呼ぶ）
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { backdropCloses, shouldRender } from "../public/js/dlg-nav.js";
+import { backdropCloses } from "../public/js/dlg-nav.js";
 import { makeFold, migrateFold } from "../public/js/fold.js";
 import { pjBad, priorityBad } from "../public/js/views/turns.js";
-
-describe("描き直すかの判断（shouldRender）", () => {
-  test("描き直すかの判断（shouldRender）：popstate は必ず。hashchange は、描いた # と違うときだけ（二重に描かない）", () => {
-    expect(shouldRender("popstate", "#/todo/t5", "#/todo/t5")).toBe(true);
-    expect(shouldRender("hashchange", "#/todo/t5", "#/todo/t5")).toBe(false);
-    expect(shouldRender("hashchange", "#/todo/t5", "#/todo")).toBe(true);
-  });
-});
 
 // 本物の dialog は立てず、addEventListener と close と枠（getBoundingClientRect）だけを持つ偽物を配線して、
 // 行き先と座標を届ける。枠は left・top 100 〜 right・bottom 300
