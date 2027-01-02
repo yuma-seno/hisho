@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T05:04:03.181Z",
+  "generatedAt": "2027-01-02T05:05:52.115Z",
   "fullReadAt": "2027-01-02T05:04:03.181Z",
+  "runNumber": "1376",
   "truncated": [],
   "issues": [
     {
@@ -28,15 +29,36 @@
         "login": "yuma-seno",
         "at": "2027-01-02T04:46:58Z"
       },
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T04:54:44Z",
-      "prs": []
+      "updatedAt": "2027-01-02T05:05:12Z",
+      "prs": [
+        {
+          "number": 636,
+          "title": "画面の移り方（URL・戻る・タブ・詳細）を作り直す (#633)",
+          "url": "https://github.com/yuma-seno/hisho/pull/636",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [],
+          "updatedAt": "2027-01-02T05:05:09Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            633
+          ]
+        }
+      ]
     },
     {
       "number": 563,
