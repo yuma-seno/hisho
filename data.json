@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T06:34:05.704Z",
+  "generatedAt": "2027-01-02T06:35:05.644Z",
   "fullReadAt": "2027-01-02T06:05:52.804Z",
-  "runNumber": "423",
+  "runNumber": "1387",
   "truncated": [],
   "issues": [
     {
@@ -36,7 +36,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T06:33:37Z",
+      "updatedAt": "2027-01-02T06:34:14Z",
       "prs": []
     },
     {
@@ -76,11 +76,13 @@
           "title": "保存庫の知らせ：URL の中の名前では「すぐ」にしない",
           "url": "https://github.com/yuma-seno/hisho/pull/641",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2027-01-02T06:32:25Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-02T06:34:59Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
