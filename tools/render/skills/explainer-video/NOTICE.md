@@ -21,8 +21,7 @@ What changed:
   `video` actually produced, so a browser preview that sounds different would be
   a second source of truth. The preview now animates silently, and the audio exists
   only in the exported MP4.
-- **The example is Japanese**, follows the beat sheet in `SKILL.md`, and runs 30
-  seconds. The font stacks name Japanese faces, because a box without one draws
+- **The example is Japanese** and runs 30 seconds. The font stacks name Japanese faces, because a box without one draws
   every CJK character as an empty box.
 - **The export and the checks are a rewrite**, not a copy. What they keep from the
   original is the interface (`?capture=1`, `window.renderFrame`,
@@ -45,7 +44,8 @@ motion (no glow, particles or decorative background).
 
 Copyright (c) 2026 Leo-Lyu · https://github.com/addsumtech/topic-to-video
 
-The beat sheet (hook → tension → mechanism → boundary → payoff), "one claim per
-segment", and the rule that a number without a source is not spoken are taken from
-that project's way of structuring an explainer. No file, line or code was copied;
-`SKILL.md` carries the ideas, restated for this skill.
+"One claim per segment" and the rule that a number without a source is not spoken
+are taken from that project's way of structuring an explainer. Its beat sheet
+(hook → tension → mechanism → boundary → payoff) is no longer used: `SKILL.md`
+has the writer order each video to fit its content. No file, line or code was
+copied; `SKILL.md` carries the ideas, restated for this skill.
