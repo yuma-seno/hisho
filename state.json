@@ -13535,7 +13535,10 @@
       "readAt": "2027-01-02T05:34:31.729Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T05:35:30Z"
+      },
       "number": 638,
       "title": "問いのカードで説明動画と修正内容の具体記述を必ず使うようにする",
       "state": "OPEN",
