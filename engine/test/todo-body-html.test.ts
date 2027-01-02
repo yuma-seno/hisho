@@ -232,6 +232,14 @@ describe("画面の部品と色（style.css）", () => {
     }
   });
 
+  test("秘書の指示のカードの見本は、スタイル・図・比較表（data-option）が揃っている", () => {
+    for (const { html } of cards("common/secretary.md")) {
+      expect(html).toContain("<style>");
+      expect(html).toMatch(/<svg|<img|<video/);
+      expect(html).toMatch(/<th data-option=/);
+    }
+  });
+
   test("指示に書いた説明の HTML の見本は、そのまま保存の検査を通る", async () => {
     const md = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8").replaceAll("\r\n", "\n");
     const blocks = [...md.matchAll(/```html\n([\s\S]*?)```/g)].map((m) => ({ html: m[1]!.trim(), options: [] }));
