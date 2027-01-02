@@ -37,7 +37,7 @@ video make  agents/secretary/work/videos/名前/page.html agents/secretary/work/
 | どう変わるか（しくみ・後） | どこをどう直し、挙動がどうなるか |
 | 確認するところ | 読み手が判断・確認する点 |
 
-ひな形は 30 秒の 5 段なので、`DURATION`（実際の秒は `DURATION × SCALE`）・`SEG`・`NARRATION` を合わせて書き換える。
+ひな形は 30 秒の 5 段なので、`DURATION`（実際の秒は `DURATION × SCALE`）・`SEG`・`NARRATION` を合わせて書き換える。軽い型では `INTRO` を `null` にする（表紙と出だしのフェードがなくなり、コマ 0 から絵が出る。残すと表紙が 1 区切り目の「前」を隠す）。
 
 カード向けでない、仕組みをじっくり説明する動画は次の 5 段。
 

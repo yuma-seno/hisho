@@ -115,6 +115,7 @@
 
   // ===== CONTENT — the section you edit. Everything above is the engine. =====
   const TITLE = 'HTTPリクエストの旅';
+  // INTRO = null drops the title card (short videos, where it would hide the first segment).
   const INTRO = { title: 'Enter を押した、そのあと', sub: '画面は、どこから来るのか' };
   // Timeline segments: s/e in seconds on the animation timeline,
   // cap is the caption under the title (empty for the intro). They must tile 0 ~ DURATION
@@ -163,8 +164,9 @@
     frame = Math.max(0, Math.min(TOTAL_FRAMES - 1, frame | 0));
     const t = frame / FPS / SCALE, seg = segAt(t);      // t: animation timeline in seconds
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
-    withA(prog(t, 2.2, 2.9), () => { header(t, seg); scene(t); });
-    intro(t);
+    // With no title card (INTRO = null) there is nothing to fade in after: draw from frame 0.
+    withA(INTRO ? prog(t, 2.2, 2.9) : 1, () => { header(t, seg); scene(t); });
+    if (INTRO) intro(t);
     progress(t);
     subtitle(frame / FPS);
   }
