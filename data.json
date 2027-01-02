@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T13:20:49.656Z",
+  "generatedAt": "2027-01-02T13:23:42.137Z",
   "fullReadAt": "2027-01-02T13:03:42.343Z",
   "runNumber": "130",
   "truncated": [],
@@ -26,14 +26,36 @@
         }
       ],
       "lastHumanComment": null,
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T13:20:46Z",
-      "prs": []
+      "updatedAt": "2027-01-02T13:23:15Z",
+      "prs": [
+        {
+          "number": 658,
+          "title": "explainer-video: 専用カットを挟まず、初出の文言で前提を添える指針を足す",
+          "url": "https://github.com/yuma-seno/hisho/pull/658",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2027-01-02T13:23:13Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            657
+          ]
+        }
+      ]
     },
     {
       "number": 563,
