@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T05:58:44.397Z",
+  "generatedAt": "2027-01-02T05:59:08.450Z",
   "fullReadAt": "2027-01-02T05:04:03.181Z",
-  "runNumber": "1381",
+  "runNumber": "125",
   "truncated": [],
   "issues": [
     {
@@ -34,6 +34,35 @@
         "total": 0
       },
       "updatedAt": "2027-01-02T05:55:17Z",
+      "prs": []
+    },
+    {
+      "number": 640,
+      "title": "保存庫の通知（archive: notify）で URL 誤爆・ボットの自動経過コメント・エージェント自身の gh 操作による無駄な即時起動をなくす",
+      "url": "https://github.com/yuma-seno/hisho/issues/640",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-02T05:59:04Z",
       "prs": []
     },
     {
@@ -149,28 +178,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 640,
-      "title": "保存庫の通知（archive: notify）で URL 誤爆・ボットの自動経過コメント・エージェント自身の gh 操作による無駄な即時起動をなくす",
-      "url": "https://github.com/yuma-seno/hisho/issues/640",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-02T05:57:17Z",
-      "prs": []
     },
     {
       "number": 563,
