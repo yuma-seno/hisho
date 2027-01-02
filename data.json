@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T07:31:51.416Z",
+  "generatedAt": "2027-01-02T07:35:09.518Z",
   "fullReadAt": "2027-01-02T07:04:07.139Z",
   "runNumber": "1397",
   "truncated": [],
@@ -36,27 +36,25 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T06:42:43Z",
+      "updatedAt": "2027-01-02T07:34:09Z",
       "prs": [
         {
           "number": 643,
           "title": "video：edge-tts を内蔵し、ffmpeg を自動で取得する",
           "url": "https://github.com/yuma-seno/hisho/pull/643",
-          "state": "OPEN",
-          "turnState": "running",
+          "state": "MERGED",
+          "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-02T07:31:40Z",
+          "labels": [],
+          "updatedAt": "2027-01-02T07:35:01Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "engineer",
+          "agent": "reviewer",
           "issues": [
             639
           ]
@@ -145,10 +143,8 @@
           "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-02T07:08:15Z",
+          "labels": [],
+          "updatedAt": "2027-01-02T07:33:13Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
